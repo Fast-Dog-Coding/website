@@ -8,9 +8,9 @@ import {
 
 describe("isThirdPartyHref", () => {
   it("treats LinkedIn as third-party", () => {
-    expect(isThirdPartyHref("https://www.linkedin.com/in/grant-lindsay-us/")).toBe(
-      true
-    );
+    expect(
+      isThirdPartyHref("https://www.linkedin.com/in/grant-lindsay-us/"),
+    ).toBe(true);
   });
 
   it("treats mailto as third-party", () => {
@@ -19,13 +19,13 @@ describe("isThirdPartyHref", () => {
 
   it("treats Cal.com as third-party", () => {
     expect(isThirdPartyHref("https://cal.com/grant-lindsay-7wiujq/25min")).toBe(
-      true
+      true,
     );
   });
 
   it("treats Fast Dog Coding apps as first-party", () => {
     expect(
-      isThirdPartyHref("https://candidate-concierge.fastdogcoding.com/")
+      isThirdPartyHref("https://candidate-concierge.fastdogcoding.com/"),
     ).toBe(false);
     expect(isThirdPartyHref("https://fastdogcoding.com/gallery")).toBe(false);
   });
@@ -37,14 +37,20 @@ describe("isThirdPartyHref", () => {
 
 describe("getCtaChannelLinkAttributes", () => {
   it("opens third-party links in a new tab with noopener noreferrer", () => {
-    expect(getCtaChannelLinkAttributes("https://www.linkedin.com/in/grant-lindsay-us/")).toEqual({
+    expect(
+      getCtaChannelLinkAttributes(
+        "https://www.linkedin.com/in/grant-lindsay-us/",
+      ),
+    ).toEqual({
       target: "_blank",
       rel: "noopener noreferrer",
     });
   });
 
   it("opens mailto links in a new tab with noopener noreferrer", () => {
-    expect(getCtaChannelLinkAttributes("mailto:info@fastdogcoding.com")).toEqual({
+    expect(
+      getCtaChannelLinkAttributes("mailto:info@fastdogcoding.com"),
+    ).toEqual({
       target: "_blank",
       rel: "noopener noreferrer",
     });
@@ -52,7 +58,9 @@ describe("getCtaChannelLinkAttributes", () => {
 
   it("opens first-party apps in a new tab without rel", () => {
     expect(
-      getCtaChannelLinkAttributes("https://candidate-concierge.fastdogcoding.com/")
+      getCtaChannelLinkAttributes(
+        "https://candidate-concierge.fastdogcoding.com/",
+      ),
     ).toEqual({
       target: "_blank",
     });
@@ -110,7 +118,7 @@ describe("enrichCtaChannel", () => {
         href: "mailto:info@fastdogcoding.com",
         icon: "email",
         micro_copy: "Write us",
-      })
+      }),
     ).toMatchObject({
       short_label: "Email",
       target: "_blank",

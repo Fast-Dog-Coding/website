@@ -1,0 +1,5 @@
+.next
+node_modules
+coverage
+packages/resume-master
+Technical_Design_Spec.md

@@ -7,7 +7,9 @@ function stripTrailingSlashes(value: string): string {
   return value.trim().replace(/\/+$/, "");
 }
 
-function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
+function firstNonEmpty(
+  ...values: Array<string | undefined>
+): string | undefined {
   for (const value of values) {
     if (typeof value === "string" && value.trim() !== "") return value.trim();
   }
@@ -22,7 +24,7 @@ export function resolveSiteUrl(override?: string): string {
   const chosen = firstNonEmpty(
     override,
     process.env.REVALIDATE_SITE_URL,
-    process.env.NEXT_PUBLIC_SITE_URL
+    process.env.NEXT_PUBLIC_SITE_URL,
   );
   return stripTrailingSlashes(chosen ?? "https://fastdogcoding.com");
 }
@@ -60,7 +62,7 @@ export async function revalidateSite(siteUrl?: string): Promise<void> {
     throw new Error(
       body
         ? `Revalidation failed with HTTP ${response.status}: ${body}`
-        : `Revalidation failed with HTTP ${response.status}.`
+        : `Revalidation failed with HTTP ${response.status}.`,
     );
   }
 }

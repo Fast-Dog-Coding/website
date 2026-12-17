@@ -81,7 +81,7 @@ export function SectionRenderer({ sections }: SectionRendererProps) {
               ))}
             </div>
           </div>
-        </section>
+        </section>,
       );
       continue;
     }
@@ -93,7 +93,7 @@ export function SectionRenderer({ sections }: SectionRendererProps) {
       // Log for developer awareness, but don't break the page for users
       console.warn(
         `[SectionRenderer] Unknown section type: "${section.type}" (id: ${section.id}). ` +
-          `Add a mapping to SECTION_MAP to render this type.`
+          `Add a mapping to SECTION_MAP to render this type.`,
       );
       i++;
       continue;
@@ -104,7 +104,7 @@ export function SectionRenderer({ sections }: SectionRendererProps) {
         key={section.id}
         data={section.data}
         displayHint={section.displayHint}
-      />
+      />,
     );
     i++;
   }

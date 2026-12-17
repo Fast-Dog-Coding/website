@@ -39,7 +39,6 @@ export function ExhibitSection({
       <section className="w-full py-12 md:py-16">
         <div className="container mx-auto max-w-6xl px-4">
           <div className="grid grid-cols-1 items-start gap-12 md:grid-cols-12">
-            
             {/* Left Column: Sticky Executive Plaque */}
             <aside className="md:col-span-4 lg:col-span-3 md:sticky md:top-32">
               <div className="flex flex-col gap-8 rounded-2xl border border-border bg-surface p-6 md:p-8">
@@ -93,7 +92,6 @@ export function ExhibitSection({
                 )}
               </div>
             </div>
-
           </div>
         </div>
       </section>

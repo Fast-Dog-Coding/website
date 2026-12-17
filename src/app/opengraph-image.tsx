@@ -34,9 +34,22 @@ export default function OpenGraphImage() {
         >
           {/* Mark + site name */}
           <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-            <div style={{ display: "flex", alignItems: "baseline", fontSize: 40, fontWeight: 700 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                fontSize: 40,
+                fontWeight: 700,
+              }}
+            >
               <span>F</span>
-              <span style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+              <span
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                }}
+              >
                 <span>D</span>
                 <span
                   style={{
@@ -50,21 +63,46 @@ export default function OpenGraphImage() {
               </span>
               <span>C</span>
             </div>
-            <span style={{ fontSize: 28, color: "#A3A3A3" }}>Fast Dog Coding</span>
+            <span style={{ fontSize: 28, color: "#A3A3A3" }}>
+              Fast Dog Coding
+            </span>
           </div>
 
           {/* Headline */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 760 }}>
-            <div style={{ fontSize: 42, fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.02em" }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 16,
+              maxWidth: 760,
+            }}
+          >
+            <div
+              style={{
+                fontSize: 42,
+                fontWeight: 700,
+                lineHeight: 1.2,
+                letterSpacing: "-0.02em",
+              }}
+            >
               {HOME_HERO.heading}
             </div>
-            <div style={{ fontSize: 28, fontWeight: 600, color: "#A3A3A3", lineHeight: 1.3 }}>
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 600,
+                color: "#A3A3A3",
+                lineHeight: 1.3,
+              }}
+            >
               {HOME_HERO.subheading}
             </div>
           </div>
 
           {/* Footer URL */}
-          <div style={{ fontSize: 22, color: "#A3A3A3" }}>fastdogcoding.com</div>
+          <div style={{ fontSize: 22, color: "#A3A3A3" }}>
+            fastdogcoding.com
+          </div>
         </div>
 
         {/* Architecture diagram accent — right rail */}
@@ -83,23 +121,55 @@ export default function OpenGraphImage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 12, height: 12, border: "2px solid #BE9541", borderRadius: 2 }} />
+            <div
+              style={{
+                width: 12,
+                height: 12,
+                border: "2px solid #BE9541",
+                borderRadius: 2,
+              }}
+            />
             <div style={{ flex: 1, height: 2, backgroundColor: "#BE9541" }} />
-            <div style={{ width: 12, height: 12, backgroundColor: "#2D2D2D" }} />
+            <div
+              style={{ width: 12, height: 12, backgroundColor: "#2D2D2D" }}
+            />
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, paddingLeft: 24 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              paddingLeft: 24,
+            }}
+          >
             <div style={{ width: 2, height: 40, backgroundColor: "#2D2D2D" }} />
             <div style={{ flex: 1, height: 2, backgroundColor: "#2D2D2D" }} />
-            <div style={{ width: 12, height: 12, border: "2px solid #A3A3A3", borderRadius: 2 }} />
+            <div
+              style={{
+                width: 12,
+                height: 12,
+                border: "2px solid #A3A3A3",
+                borderRadius: 2,
+              }}
+            />
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, paddingLeft: 24 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              paddingLeft: 24,
+            }}
+          >
             <div style={{ width: 2, height: 40, backgroundColor: "#2D2D2D" }} />
             <div style={{ flex: 1, height: 2, backgroundColor: "#2D2D2D" }} />
-            <div style={{ width: 12, height: 12, backgroundColor: "#2D2D2D" }} />
+            <div
+              style={{ width: 12, height: 12, backgroundColor: "#2D2D2D" }}
+            />
           </div>
         </div>
       </div>
     ),
-    { ...size }
+    { ...size },
   );
 }

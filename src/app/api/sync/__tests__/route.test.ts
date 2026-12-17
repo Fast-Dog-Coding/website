@@ -32,7 +32,7 @@ function callSync(authorization?: string) {
     new NextRequest("http://localhost/api/sync", {
       method: "POST",
       headers,
-    })
+    }),
   );
 }
 
@@ -99,7 +99,7 @@ describe("POST /api/sync", () => {
     expect(mockSyncResume).toHaveBeenCalledWith(
       { tag: "prisma-singleton" },
       { projects: [], references: [] },
-      { dryRun: false }
+      { dryRun: false },
     );
     expect(mockRevalidatePath).toHaveBeenCalledWith("/", "layout");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/sitemap.xml");
@@ -135,14 +135,14 @@ describe("POST /api/sync", () => {
       new NextRequest("http://localhost/api/sync?dryRun=true", {
         method: "POST",
         headers: { authorization: "Bearer test-secret" },
-      })
+      }),
     );
 
     expect(response.status).toBe(200);
     expect(mockSyncResume).toHaveBeenCalledWith(
       { tag: "prisma-singleton" },
       { projects: [], references: [] },
-      { dryRun: true }
+      { dryRun: true },
     );
     expect(mockRevalidatePath).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toMatchObject({
@@ -156,7 +156,7 @@ describe("POST /api/sync", () => {
 
   it("does not revalidate or echo the API key when the sync fails", async () => {
     mockGetResume.mockRejectedValue(
-      new Error("resume-master request failed and resume-key was not included")
+      new Error("resume-master request failed and resume-key was not included"),
     );
     const response = await callSync("Bearer test-secret");
     expect(response.status).toBe(500);

@@ -64,7 +64,7 @@ export function enrichCtaChannel(channel: CtaChannel): EnrichedCtaChannel {
 
 /** Enrich channels inside a CTA section's JSON data blob. */
 export function enrichCtaSectionData(
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): Record<string, unknown> {
   const { channels } = data;
   if (!Array.isArray(channels)) return data;
@@ -72,16 +72,20 @@ export function enrichCtaSectionData(
   return {
     ...data,
     channels: channels.map((channel) =>
-      enrichCtaChannel(channel as CtaChannel)
+      enrichCtaChannel(channel as CtaChannel),
     ),
   };
 }
 
 /** Enrich section records whose type is `cta`. */
 export function enrichSectionRecord<S extends Record<string, unknown>>(
-  section: S
+  section: S,
 ): S {
-  if (section.type !== "cta" || !section.data || typeof section.data !== "object") {
+  if (
+    section.type !== "cta" ||
+    !section.data ||
+    typeof section.data !== "object"
+  ) {
     return section;
   }
 
