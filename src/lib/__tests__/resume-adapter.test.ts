@@ -271,7 +271,10 @@ describe("project and reference mapping", () => {
   it("joins roles with ' / ' and maps exhibits by project.id", () => {
     const edvisor = projection.projects?.[0];
     expect(edvisor).toBeDefined();
-    expect(projectToExhibitData(edvisor!).role).toBe("Modernization Lead / Mentor");
+    if (!edvisor) {
+      throw new Error("expected projects[0]");
+    }
+    expect(projectToExhibitData(edvisor).role).toBe("Modernization Lead / Mentor");
     expect(projectToExhibitData({ id: "x", name: "X" }).role).toBe("");
 
     const mapped = mapExhibits(projection);
@@ -303,7 +306,10 @@ describe("project and reference mapping", () => {
   it("resolves testimonial company from workId and keeps catalog roles", () => {
     const jason = projection.references?.[0];
     expect(jason).toBeDefined();
-    const data = referenceToTestimonialData(jason!, projection.work);
+    if (!jason) {
+      throw new Error("expected references[0]");
+    }
+    const data = referenceToTestimonialData(jason, projection.work);
     expect(data).toEqual({
       name: "Jason Lickliter",
       role: "Full-Stack Developer / Solutions Consultant",
@@ -311,7 +317,7 @@ describe("project and reference mapping", () => {
       content: "A fictional recommendation about ownership.",
       snippets: ["Fictional snippet."],
     });
-    expect(data.snippets).not.toBe(jason!.snippets);
+    expect(data.snippets).not.toBe(jason.snippets);
 
     const mapped = mapTestimonials(projection);
     expect(mapped.map((entry) => entry.presentation.slug)).toEqual(["testimonial-jason"]);
