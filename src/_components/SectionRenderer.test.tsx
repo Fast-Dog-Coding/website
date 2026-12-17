@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SectionRenderer } from "./SectionRenderer";
 import type { SectionRecord } from "@/types";
@@ -84,6 +84,11 @@ describe("SectionRenderer", () => {
     expect(
       await screen.findByText("View all testimonials"),
     ).toBeInTheDocument();
+    // The compact quote fades in on a second animation frame. Wait for that
+    // update so it does not run after jsdom has torn the file down.
+    await waitFor(() => {
+      expect(container.querySelector(".opacity-100")).not.toBeNull();
+    });
   });
 
   it("skips unknown section types without crashing", () => {
