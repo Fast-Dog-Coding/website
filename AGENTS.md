@@ -37,7 +37,7 @@ npm ci
 npm run build          # pushes schema to whatever DATABASE_URL resolves to; local database only
 npm run test:run       # NODE_ENV=test vitest run
 npx tsc --noEmit       # no typecheck script yet
-npm run lint           # eslint (plain; no --max-warnings=0 yet)
+npm run lint           # eslint . --max-warnings=0
 ```
 
 ## Working rules
