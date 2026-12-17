@@ -36,7 +36,7 @@ Commands (run from the repository root):
 npm ci
 npm run build          # pushes schema to whatever DATABASE_URL resolves to; local database only
 npm run test:run       # NODE_ENV=test vitest run
-npx tsc --noEmit       # no typecheck script yet
+npm run typecheck      # tsc --noEmit
 npm run lint           # eslint . --max-warnings=0
 ```
 
@@ -86,7 +86,7 @@ From the repository root on Node 26:
 node -v
 npm ci
 npm run lint
-npx tsc --noEmit
+npm run typecheck
 npm run test:run
 npm run build
 ```
