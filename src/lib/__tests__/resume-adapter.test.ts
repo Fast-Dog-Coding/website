@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  getResume,
-  type PortfolioResume,
-} from "@fastdogcoding/resume-master";
+import { getResume, type PortfolioResume } from "@fastdogcoding/resume-master";
 import {
   EXHIBIT_CATALOG,
   TESTIMONIAL_CATALOG,
@@ -25,7 +22,7 @@ afterEach(() => {
 
 type ResumeFetch = (
   url: string | URL,
-  init?: RequestInit
+  init?: RequestInit,
 ) => Promise<{
   ok: boolean;
   status: number;
@@ -50,7 +47,7 @@ function requestUrl(value: string | URL): string {
 
 function fetchCall(
   fetchMock: ReturnType<typeof mockFetch>,
-  index: number
+  index: number,
 ): { url: string; init: RequestInit } {
   const invocation = fetchMock.mock.calls[index];
   if (!invocation) throw new Error(`missing fetch call ${index}`);
@@ -91,7 +88,9 @@ describe("getResume", () => {
     });
 
     await getResume(SECRET_KEY, undefined, "https://override.example///");
-    expect(fetchCall(fetchMock, 0).url).toBe("https://override.example/v1/resume");
+    expect(fetchCall(fetchMock, 0).url).toBe(
+      "https://override.example/v1/resume",
+    );
 
     await getResume(SECRET_KEY, undefined, "   ");
     expect(fetchCall(fetchMock, 1).url).toBe("https://env.example/v1/resume");
@@ -99,7 +98,7 @@ describe("getResume", () => {
     delete process.env.RESUME_SERVICE_URL;
     await getResume(SECRET_KEY, undefined, "");
     expect(fetchCall(fetchMock, 2).url).toBe(
-      "https://resume-master-nu.vercel.app/v1/resume"
+      "https://resume-master-nu.vercel.app/v1/resume",
     );
   });
 
@@ -133,7 +132,7 @@ describe("getResume", () => {
 
     await expect(getResume("")).rejects.toThrow(/requires an apiKey/);
     await expect(getResume(undefined as unknown as string)).rejects.toThrow(
-      /requires an apiKey/
+      /requires an apiKey/,
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -179,7 +178,9 @@ describe("getResume", () => {
 
 describe("exhibit catalog", () => {
   it("lists all 14 projects in featured order", () => {
-    expect(EXHIBIT_CATALOG.map((entry) => [entry.sortOrder, entry.projectId])).toEqual([
+    expect(
+      EXHIBIT_CATALOG.map((entry) => [entry.sortOrder, entry.projectId]),
+    ).toEqual([
       [1, "portfolio-website"],
       [2, "candidate-vantage"],
       [3, "candidate-concierge"],
@@ -198,9 +199,15 @@ describe("exhibit catalog", () => {
   });
 
   it("keeps the original page slugs and preserved titles", () => {
-    const lita = EXHIBIT_CATALOG.find((entry) => entry.projectId === "cms-storefront-lita");
-    const dlg = EXHIBIT_CATALOG.find((entry) => entry.projectId === "digital-learning-guide");
-    const portfolio = EXHIBIT_CATALOG.find((entry) => entry.projectId === "portfolio-website");
+    const lita = EXHIBIT_CATALOG.find(
+      (entry) => entry.projectId === "cms-storefront-lita",
+    );
+    const dlg = EXHIBIT_CATALOG.find(
+      (entry) => entry.projectId === "digital-learning-guide",
+    );
+    const portfolio = EXHIBIT_CATALOG.find(
+      (entry) => entry.projectId === "portfolio-website",
+    );
 
     expect(lita).toMatchObject({
       pageSlug: "lita",
@@ -213,7 +220,7 @@ describe("exhibit catalog", () => {
       testimonialSlug: "testimonial-jenn",
     });
     expect(portfolio?.pageTitle).toBe(
-      "Fast Dog Coding Portfolio Website — Server-Driven UI Showcase"
+      "Fast Dog Coding Portfolio Website — Server-Driven UI Showcase",
     );
     expect(portfolio?.metaDesc).toMatch(/Server-driven portfolio site/);
   });
@@ -274,7 +281,9 @@ describe("project and reference mapping", () => {
     if (!edvisor) {
       throw new Error("expected projects[0]");
     }
-    expect(projectToExhibitData(edvisor).role).toBe("Modernization Lead / Mentor");
+    expect(projectToExhibitData(edvisor).role).toBe(
+      "Modernization Lead / Mentor",
+    );
     expect(projectToExhibitData({ id: "x", name: "X" }).role).toBe("");
 
     const mapped = mapExhibits(projection);
@@ -299,7 +308,9 @@ describe("project and reference mapping", () => {
         tech_stack: ["Node.js", "MongoDB"],
       },
     });
-    expect(mapped[1].data.tech_stack).not.toBe(projection.projects?.[0].keywords);
+    expect(mapped[1].data.tech_stack).not.toBe(
+      projection.projects?.[0].keywords,
+    );
     expect("exhibitSlug" in (projection.projects?.[0] as object)).toBe(false);
   });
 
@@ -320,7 +331,9 @@ describe("project and reference mapping", () => {
     expect(data.snippets).not.toBe(jason.snippets);
 
     const mapped = mapTestimonials(projection);
-    expect(mapped.map((entry) => entry.presentation.slug)).toEqual(["testimonial-jason"]);
+    expect(mapped.map((entry) => entry.presentation.slug)).toEqual([
+      "testimonial-jason",
+    ]);
   });
 
   it("falls back to a cleaned @ company when workId is absent", () => {
@@ -330,7 +343,7 @@ describe("project and reference mapping", () => {
         title: "Staff Engineer @ Fictional Co | Community",
         reference: "Hello.",
       },
-      projection.work
+      projection.work,
     );
     expect(data.role).toBe("Staff Engineer");
     expect(data.company).toBe("Fictional Co");
@@ -344,7 +357,7 @@ describe("project and reference mapping", () => {
         reference: "Hello.",
         workId: "missing-co",
       },
-      [{ id: "redspace", name: "Northwind Studio" }]
+      [{ id: "redspace", name: "Northwind Studio" }],
     );
     expect(data.company).toBe("Missing Org");
     expect(data.role).toBe("Director of Nothing");
@@ -353,13 +366,15 @@ describe("project and reference mapping", () => {
   it("normalizes LinkedIn headline suffixes", () => {
     expect(
       normalizeReferenceTitle(
-        "Senior Full-Stack Software Developer @ REDspace, Inc. | Mentor"
-      )
+        "Senior Full-Stack Software Developer @ REDspace, Inc. | Mentor",
+      ),
     ).toEqual({
       role: "Senior Full-Stack Software Developer",
       company: "REDspace, Inc.",
     });
-    expect(normalizeReferenceTitle("Lead Software Architect | Platform")).toEqual({
+    expect(
+      normalizeReferenceTitle("Lead Software Architect | Platform"),
+    ).toEqual({
       role: "Lead Software Architect",
       company: "",
     });
@@ -368,7 +383,13 @@ describe("project and reference mapping", () => {
 
 describe("testimonial catalog", () => {
   it("orders the five website quotes", () => {
-    expect(TESTIMONIAL_CATALOG.map((entry) => [entry.sortOrder, entry.slug, entry.role])).toEqual([
+    expect(
+      TESTIMONIAL_CATALOG.map((entry) => [
+        entry.sortOrder,
+        entry.slug,
+        entry.role,
+      ]),
+    ).toEqual([
       [1, "testimonial-jason", "Full-Stack Developer / Solutions Consultant"],
       [2, "testimonial-luis", "Lead Software Architect"],
       [3, "testimonial-andrew", "Director of Client Engineering"],

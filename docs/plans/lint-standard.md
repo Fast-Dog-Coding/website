@@ -8,19 +8,19 @@ Measured on Node v26.15.1 (`engines` is `^26.13.0`). `npm ci` runs `prisma gener
 
 ## Current state
 
-| Item | What is in the repo |
-| --- | --- |
-| ESLint | 9.39.4, flat config. Direct devDependency. |
-| Preset | `eslint-config-next` 16.4.6: `core-web-vitals` then `typescript`. |
-| Transitive | `typescript-eslint` 8.59.4, `eslint-plugin-react` 7.37.5, `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-jsx-a11y` 6.10.2, `eslint-plugin-import` 2.32.0. |
-| Not present | Prettier, `eslint-config-prettier`, husky, lint-staged, `.nvmrc`, `.editorconfig`, `docs/lint-rules.md`. |
-| Lint script | `"lint": "eslint"`. No `--max-warnings=0`. |
-| Typecheck | No script. `npx tsc --noEmit` exits 0 (TypeScript 5.9.3). |
-| Tests | `"test:run": "NODE_ENV=test vitest run"`. Vitest 4.1.12. 9 files, 68 tests, all passed. |
-| CI | `.github/workflows/ci.yml`: `push` to `main` only, plus every `pull_request`. One job, `npm ci` and `npm run test:run`. Node `26.x`, not `.nvmrc`. No lint, typecheck, or build. |
-| Build | `"build": "sh scripts/vercel-build.sh"`. Sources `.env` if present, `prisma generate`, sets `DATABASE_URL` from `DATABASE_URL_UNPOOLED` or `POSTGRES_URL_NON_POOLING` or `DATABASE_URL`, `prisma db push`, optional seed, then `npm run test:run`, then `next build`. |
-| Agent docs | `AGENTS.md` is only the Next.js `BEGIN`/`END` block. `CLAUDE.md` is `@AGENTS.md`. |
-| Ignores | ESLint ignores `.next/**`, `out/**`, `build/**`, `next-env.d.ts`. `.gitignore` already ignores `node_modules`, `.next`, `coverage`, and `.env*` except `.env.example`. |
+| Item        | What is in the repo                                                                                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ESLint      | 9.39.4, flat config. Direct devDependency.                                                                                                                                                                                                                            |
+| Preset      | `eslint-config-next` 16.4.6: `core-web-vitals` then `typescript`.                                                                                                                                                                                                     |
+| Transitive  | `typescript-eslint` 8.59.4, `eslint-plugin-react` 7.37.5, `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-jsx-a11y` 6.10.2, `eslint-plugin-import` 2.32.0.                                                                                                          |
+| Not present | Prettier, `eslint-config-prettier`, husky, lint-staged, `.nvmrc`, `.editorconfig`, `docs/lint-rules.md`.                                                                                                                                                              |
+| Lint script | `"lint": "eslint"`. No `--max-warnings=0`.                                                                                                                                                                                                                            |
+| Typecheck   | No script. `npx tsc --noEmit` exits 0 (TypeScript 5.9.3).                                                                                                                                                                                                             |
+| Tests       | `"test:run": "NODE_ENV=test vitest run"`. Vitest 4.1.12. 9 files, 68 tests, all passed.                                                                                                                                                                               |
+| CI          | `.github/workflows/ci.yml`: `push` to `main` only, plus every `pull_request`. One job, `npm ci` and `npm run test:run`. Node `26.x`, not `.nvmrc`. No lint, typecheck, or build.                                                                                      |
+| Build       | `"build": "sh scripts/vercel-build.sh"`. Sources `.env` if present, `prisma generate`, sets `DATABASE_URL` from `DATABASE_URL_UNPOOLED` or `POSTGRES_URL_NON_POOLING` or `DATABASE_URL`, `prisma db push`, optional seed, then `npm run test:run`, then `next build`. |
+| Agent docs  | `AGENTS.md` is only the Next.js `BEGIN`/`END` block. `CLAUDE.md` is `@AGENTS.md`.                                                                                                                                                                                     |
+| Ignores     | ESLint ignores `.next/**`, `out/**`, `build/**`, `next-env.d.ts`. `.gitignore` already ignores `node_modules`, `.next`, `coverage`, and `.env*` except `.env.example`.                                                                                                |
 
 `npx eslint .` on this tree: **69 files, 0 errors, 0 warnings**, exit 0. Per-rule counts are all zero. That includes `eslint.config.mjs`, `postcss.config.mjs`, `prisma/`, `scripts/`, and `packages/resume-master` (vendored client lints clean; do not ignore it).
 
@@ -40,33 +40,33 @@ A trial of that rewrite, plus `typescript-eslint` `strict`, produced **3 errors 
 
 ## Rule decisions
 
-| Rule or preset | Decision | Reason |
-| --- | --- | --- |
-| `eslint-config-next/core-web-vitals` | Keep. Every `warn` becomes `error`. | Official Next 16 preset. Nothing is firing, so raising severity does not create a fix commit. |
-| `eslint-config-next/typescript` | Keep (`typescript-eslint` recommended). Raise `no-unused-vars` and `no-unused-expressions` to `error`. | Same. Next downgrades both to `warn`; this repo does not use warnings. |
-| `typescript-eslint` strict | Add, all `error`. | Adds non-null assertions, useless constructors, dynamic delete, and a few similar rules. One test file needs a real fix. |
-| `eslint-plugin-jsx-a11y` recommended | Add by merging its `rules` into the existing plugin block, then `error`. | Accessibility preset, already clean. Spreading the flat config crashes ESLint. |
-| `import/no-anonymous-default-export` | `error` | Already on as `warn`. 0 hits. |
-| `react-hooks` recommended warns | `error` | `exhaustive-deps` is a real bug class. 0 hits today. |
-| `reportUnusedDisableDirectives` | `error` | There are no disable comments today. |
-| `react/react-in-jsx-scope`, `react/prop-types`, `react/no-unknown-property` | `off` | Next turns these off. React 19 JSX runtime, TypeScript props, non-DOM attributes. |
-| `react/jsx-no-target-blank` | `off` | Next turns it off. Current browsers imply `noopener` for `target="_blank"`. `SiteFooter` links the résumé PDF that way with no `rel`; leave it. |
-| Prettier 3 + `eslint-config-prettier` last | Add | Checklist. Prettier owns formatting. See the quote decision below. |
-| Lint script | `eslint . --max-warnings=0` | A warning is a failure even if a future rule is mis-set to `warn`. |
+| Rule or preset                                                              | Decision                                                                                               | Reason                                                                                                                                          |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eslint-config-next/core-web-vitals`                                        | Keep. Every `warn` becomes `error`.                                                                    | Official Next 16 preset. Nothing is firing, so raising severity does not create a fix commit.                                                   |
+| `eslint-config-next/typescript`                                             | Keep (`typescript-eslint` recommended). Raise `no-unused-vars` and `no-unused-expressions` to `error`. | Same. Next downgrades both to `warn`; this repo does not use warnings.                                                                          |
+| `typescript-eslint` strict                                                  | Add, all `error`.                                                                                      | Adds non-null assertions, useless constructors, dynamic delete, and a few similar rules. One test file needs a real fix.                        |
+| `eslint-plugin-jsx-a11y` recommended                                        | Add by merging its `rules` into the existing plugin block, then `error`.                               | Accessibility preset, already clean. Spreading the flat config crashes ESLint.                                                                  |
+| `import/no-anonymous-default-export`                                        | `error`                                                                                                | Already on as `warn`. 0 hits.                                                                                                                   |
+| `react-hooks` recommended warns                                             | `error`                                                                                                | `exhaustive-deps` is a real bug class. 0 hits today.                                                                                            |
+| `reportUnusedDisableDirectives`                                             | `error`                                                                                                | There are no disable comments today.                                                                                                            |
+| `react/react-in-jsx-scope`, `react/prop-types`, `react/no-unknown-property` | `off`                                                                                                  | Next turns these off. React 19 JSX runtime, TypeScript props, non-DOM attributes.                                                               |
+| `react/jsx-no-target-blank`                                                 | `off`                                                                                                  | Next turns it off. Current browsers imply `noopener` for `target="_blank"`. `SiteFooter` links the résumé PDF that way with no `rel`; leave it. |
+| Prettier 3 + `eslint-config-prettier` last                                  | Add                                                                                                    | Checklist. Prettier owns formatting. See the quote decision below.                                                                              |
+| Lint script                                                                 | `eslint . --max-warnings=0`                                                                            | A warning is a failure even if a future rule is mis-set to `warn`.                                                                              |
 
 Prettier: **do not set `singleQuote`**. This repo has 165 `from "..."` imports and 0 `from '...'`. Prettier 3.6.2 defaults (double quotes) already match. A `--check` of source, scripts, prisma, configs, and markdown reported **43 files**. Ignore `packages/resume-master` (generated) and `Technical_Design_Spec.md` (historical blueprint; reformatting it is noise). Format everything else Prettier touches, including `CONTEXT.md` and `README.md`.
 
 ## Not adding yet
 
-| Item | Why |
-| --- | --- |
+| Item                                         | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `typescript-eslint` `recommendedTypeChecked` | 32 errors: `require-await` 11 (test mocks and `revalidate/route.ts`), `no-unsafe-return` 8, `no-unnecessary-type-assertion` 4, `no-unsafe-member-access` 4, `no-unsafe-assignment` 2, `restrict-template-expressions` 2, `no-base-to-string` 1. The project service also cannot parse `eslint.config.mjs`, `postcss.config.mjs`, `packages/resume-master/index.js`, `packages/resume-master/index.cjs`, `prisma/seed.ts`, or `prisma/seed-content.ts` (`prisma/` is excluded from `tsconfig.json`). Revisit when those files are in a project and the test mocks are typed. |
-| `typescript-eslint` stylistic | 11 errors, no bugs: `array-type` 5 (`sync/route.ts`, `sync-resume.test.ts`, `cn.ts`, `resolvers.ts`, `revalidate-site.ts`), `no-empty-function` 5 (test stubs in `SectionRenderer.test.tsx` and `sync-resume.test.ts`), `consistent-generic-constructors` 1 (`resolvers.ts`). Preference only. |
-| `eslint-plugin-import` recommended | Next turns on one import rule. The rest overlaps TypeScript and is slow. |
-| `"type": "module"` | Next, Prisma, and the vendored CJS client are not an ESM package. Vitest 4 only warns that `vitest.config.ts` is loaded as CJS. |
-| `no-console` | `src/app/api/graphql/route.ts` logs server errors on purpose. |
-| `npm run build` in GitHub CI | Not sensible. The build script requires a database URL and pushes schema to it, then runs tests in that environment. `next build` imports `src/lib/prisma.ts`, which builds a Pool from `DATABASE_URL`. Use `tsc --noEmit` instead. Do not add a Postgres service in this rollout. |
-| `npm audit fix` | `npm ci` reported 13 vulnerabilities. Out of scope. Do not run `npm audit fix` or `--force`. |
+| `typescript-eslint` stylistic                | 11 errors, no bugs: `array-type` 5 (`sync/route.ts`, `sync-resume.test.ts`, `cn.ts`, `resolvers.ts`, `revalidate-site.ts`), `no-empty-function` 5 (test stubs in `SectionRenderer.test.tsx` and `sync-resume.test.ts`), `consistent-generic-constructors` 1 (`resolvers.ts`). Preference only.                                                                                                                                                                                                                                                                              |
+| `eslint-plugin-import` recommended           | Next turns on one import rule. The rest overlaps TypeScript and is slow.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `"type": "module"`                           | Next, Prisma, and the vendored CJS client are not an ESM package. Vitest 4 only warns that `vitest.config.ts` is loaded as CJS.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `no-console`                                 | `src/app/api/graphql/route.ts` logs server errors on purpose.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `npm run build` in GitHub CI                 | Not sensible. The build script requires a database URL and pushes schema to it, then runs tests in that environment. `next build` imports `src/lib/prisma.ts`, which builds a Pool from `DATABASE_URL`. Use `tsc --noEmit` instead. Do not add a Postgres service in this rollout.                                                                                                                                                                                                                                                                                          |
+| `npm audit fix`                              | `npm ci` reported 13 vulnerabilities. Out of scope. Do not run `npm audit fix` or `--force`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## Database guard
 
@@ -128,7 +128,7 @@ Done when: `CLAUDE.md` is unchanged, the Next markers are intact, and the new se
 ## Appeals log
 
 | Date | Rule | File | Decision (relax / comply) | Reason |
-| --- | --- | --- | --- | --- |
+| ---- | ---- | ---- | ------------------------- | ------ |
 ```
 
 Done when: those three files exist and the decision table matches this plan. Do not change ESLint yet.

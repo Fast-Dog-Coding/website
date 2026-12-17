@@ -49,12 +49,7 @@ const eslintConfig = defineConfig([
   },
   // Rules only. The Prettier config must not redeclare a plugin.
   { rules: prettier.rules },
-  globalIgnores([
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
 
 export default eslintConfig;

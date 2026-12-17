@@ -15,7 +15,8 @@ interface HeroData {
 }
 
 export function HeroSection({ data }: { data: Record<string, unknown> }) {
-  const { heading, subheading, cta_label, cta_href } = data as unknown as HeroData;
+  const { heading, subheading, cta_label, cta_href } =
+    data as unknown as HeroData;
 
   return (
     <section className="w-full py-24 md:py-32">
@@ -24,9 +25,7 @@ export function HeroSection({ data }: { data: Record<string, unknown> }) {
           {heading}
         </h1>
         {subheading && (
-          <p className="mt-4 text-lg md:text-xl text-secondary">
-            {subheading}
-          </p>
+          <p className="mt-4 text-lg md:text-xl text-secondary">{subheading}</p>
         )}
         {cta_label && cta_href && (
           <div className="mt-8">

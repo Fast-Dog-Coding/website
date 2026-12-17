@@ -30,7 +30,7 @@ function getSchema() {
  */
 export async function gqlFetch<T>(
   query: string,
-  variables?: Record<string, unknown>
+  variables?: Record<string, unknown>,
 ): Promise<T> {
   const result = await graphql({
     schema: getSchema(),

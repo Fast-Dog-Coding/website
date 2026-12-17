@@ -15,17 +15,17 @@ Most portfolio sites are static brochures. This one works like a browser:
 - **Document** — `pages` + ordered `page_sections` rows pointing at reusable `sections`
 - **Renderer** — maps each type to a React component without hard-coded routes per page
 
-Add a new page by seeding the database. Add a new section *type* by creating one component and one map entry. Swap the database and you could run a different site from the same codebase.
+Add a new page by seeding the database. Add a new section _type_ by creating one component and one map entry. Swap the database and you could run a different site from the same codebase.
 
 ## Tech stack
 
-| Layer | Choice |
-|-------|--------|
-| Framework | Next.js 16 (App Router, TypeScript) |
-| Styling | Tailwind CSS v4 |
-| API | GraphQL (Apollo Server 5) — queries only |
-| Data | PostgreSQL via Prisma 7 |
-| Deploy | Vercel |
+| Layer     | Choice                                   |
+| --------- | ---------------------------------------- |
+| Framework | Next.js 16 (App Router, TypeScript)      |
+| Styling   | Tailwind CSS v4                          |
+| API       | GraphQL (Apollo Server 5) — queries only |
+| Data      | PostgreSQL via Prisma 7                  |
+| Deploy    | Vercel                                   |
 
 ## Quick start
 
@@ -48,15 +48,15 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Common scripts
 
-| Command | Purpose |
-|---------|---------|
-| `npm run launch` | Dev server with environment checks (`scripts/dev.sh`) |
-| `npm run dev` | Next.js dev server only |
-| `npm run build` | Production build (Vercel: `scripts/vercel-build.sh`) |
-| `npm run test` | Vitest in watch mode |
-| `npm run test:run` | Vitest single pass (CI) |
-| `npm run db:push` | Sync Prisma schema to the database |
-| `npm run db:seed` | Re-seed content (idempotent) |
+| Command            | Purpose                                               |
+| ------------------ | ----------------------------------------------------- |
+| `npm run launch`   | Dev server with environment checks (`scripts/dev.sh`) |
+| `npm run dev`      | Next.js dev server only                               |
+| `npm run build`    | Production build (Vercel: `scripts/vercel-build.sh`)  |
+| `npm run test`     | Vitest in watch mode                                  |
+| `npm run test:run` | Vitest single pass (CI)                               |
+| `npm run db:push`  | Sync Prisma schema to the database                    |
+| `npm run db:seed`  | Re-seed content (idempotent)                          |
 
 ## Project layout
 
@@ -77,12 +77,12 @@ prisma/
 
 ## Documentation
 
-| File | Purpose |
-|------|---------|
-| [CONTEXT.md](./CONTEXT.md) | Architecture handoff — start here for deep context |
+| File                                                   | Purpose                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| [CONTEXT.md](./CONTEXT.md)                             | Architecture handoff — start here for deep context      |
 | [Technical_Design_Spec.md](./Technical_Design_Spec.md) | Original design blueprint (historical; app has evolved) |
-| [TRADEMARK.md](./TRADEMARK.md) | Brand guidelines for forks |
-| [AGENTS.md](./AGENTS.md) | Notes for AI coding assistants |
+| [TRADEMARK.md](./TRADEMARK.md)                         | Brand guidelines for forks                              |
+| [AGENTS.md](./AGENTS.md)                               | Notes for AI coding assistants                          |
 
 When the TDS and the running app disagree, trust the code and `CONTEXT.md`.
 
@@ -102,12 +102,12 @@ Pushes to `main` deploy to Vercel automatically. The build script (`scripts/verc
 
 Required Vercel environment variables:
 
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | PostgreSQL (Neon pooled URL) |
-| `DATABASE_URL_UNPOOLED` | Direct URL for `db push` during build |
-| `REVALIDATION_SECRET` | Bearer token for on-demand revalidation |
-| `NEXT_PUBLIC_SITE_URL` | Canonical URL (`https://fastdogcoding.com`) |
+| Variable                | Purpose                                     |
+| ----------------------- | ------------------------------------------- |
+| `DATABASE_URL`          | PostgreSQL (Neon pooled URL)                |
+| `DATABASE_URL_UNPOOLED` | Direct URL for `db push` during build       |
+| `REVALIDATION_SECRET`   | Bearer token for on-demand revalidation     |
+| `NEXT_PUBLIC_SITE_URL`  | Canonical URL (`https://fastdogcoding.com`) |
 
 ## Forking
 

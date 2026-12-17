@@ -20,7 +20,7 @@ export async function SiteFooter() {
   });
 
   const ctaData = enrichCtaSectionData(
-    (ctaSection?.data as Record<string, unknown>) ?? {}
+    (ctaSection?.data as Record<string, unknown>) ?? {},
   ) as unknown as CtaSectionData;
   const channels = ctaData.channels ?? [];
 
@@ -51,7 +51,10 @@ export async function SiteFooter() {
 
         {/* Legal */}
         <div className="flex items-center gap-4 text-sm text-secondary">
-          <span>&copy; {currentYear} <span className="text-primary">Fast Dog Coding, LLC.</span></span>
+          <span>
+            &copy; {currentYear}{" "}
+            <span className="text-primary">Fast Dog Coding, LLC.</span>
+          </span>
           <Link
             href="/testimonials"
             className="transition-colors duration-150 hover:text-accent"

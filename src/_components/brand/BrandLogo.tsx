@@ -49,7 +49,7 @@ export function FdcMark({
       className={cn(
         "items-baseline font-mono font-semibold leading-none tracking-tight text-primary",
         s.mark,
-        className ?? "inline-flex"
+        className ?? "inline-flex",
       )}
       aria-hidden
     >
@@ -59,7 +59,7 @@ export function FdcMark({
         <span
           className={cn(
             "absolute left-0 right-0 block rounded-sm bg-accent",
-            s.accent
+            s.accent,
           )}
         />
       </span>
@@ -80,7 +80,7 @@ export function BrandWordmark({
       className={cn(
         "items-baseline font-mono font-semibold leading-none tracking-tight text-primary",
         s.wordmark,
-        className ?? "inline-flex"
+        className ?? "inline-flex",
       )}
     >
       <span>Fast{"\u00a0"}</span>
@@ -89,7 +89,7 @@ export function BrandWordmark({
         <span
           className={cn(
             "absolute left-0 right-0 block rounded-sm bg-accent",
-            s.accent
+            s.accent,
           )}
         />
       </span>

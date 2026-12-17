@@ -1,7 +1,9 @@
 <!-- BEGIN:nextjs-agent-rules -->
+
 # This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+
 <!-- END:nextjs-agent-rules -->
 
 # AGENTS.md: website
@@ -19,16 +21,16 @@ If a `CLAUDE.md` is present, it must contain only `@AGENTS.md`, so that every to
 
 Layout:
 
-| Path | Role |
-| --- | --- |
-| `src/app` | Routes and API |
-| `src/_components/SectionRenderer.tsx` | Section type map (`SECTION_MAP`) |
-| `src/lib/prisma.ts` | Prisma client; the `pg` Pool is built from `DATABASE_URL` at import |
-| `src/lib/graphql` | GraphQL schema and resolvers |
-| `src/lib/sync-resume.ts` | Résumé sync from the vendored client |
-| `prisma/schema.prisma` | Prisma schema |
-| `scripts/vercel-build.sh` | Deploy build: generate, schema push, optional seed, then `next build`. Tests are not run here |
-| `packages/resume-master` | Vendored résumé client; do not hand-edit |
+| Path                                  | Role                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/app`                             | Routes and API                                                                                |
+| `src/_components/SectionRenderer.tsx` | Section type map (`SECTION_MAP`)                                                              |
+| `src/lib/prisma.ts`                   | Prisma client; the `pg` Pool is built from `DATABASE_URL` at import                           |
+| `src/lib/graphql`                     | GraphQL schema and resolvers                                                                  |
+| `src/lib/sync-resume.ts`              | Résumé sync from the vendored client                                                          |
+| `prisma/schema.prisma`                | Prisma schema                                                                                 |
+| `scripts/vercel-build.sh`             | Deploy build: generate, schema push, optional seed, then `next build`. Tests are not run here |
+| `packages/resume-master`              | Vendored résumé client; do not hand-edit                                                      |
 
 Commands (run from the repository root):
 

@@ -27,7 +27,8 @@ const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 function resumeApiKey(): string | undefined {
-  const key = process.env.RESUME_API_KEY || process.env.RESUME_API_KEY_PORTFOLIO;
+  const key =
+    process.env.RESUME_API_KEY || process.env.RESUME_API_KEY_PORTFOLIO;
   if (typeof key !== "string") return undefined;
   const trimmed = key.trim();
   return trimmed === "" ? undefined : trimmed;
@@ -53,13 +54,13 @@ async function main() {
         ? `; unpublished ${result.retired.length} stale gallery exhibit${result.retired.length === 1 ? "" : "s"}`
         : "";
     console.log(
-      `   ↳ synced ${result.exhibits.length} exhibits and ${result.testimonials.length} testimonials${retiredNote}`
+      `   ↳ synced ${result.exhibits.length} exhibits and ${result.testimonials.length} testimonials${retiredNote}`,
     );
   } else {
     console.log(
       "RESUME_API_KEY is not set (RESUME_API_KEY_PORTFOLIO is also unset). " +
         "Skipped resume-master sync — exhibits and testimonials were not seeded. " +
-        "Set a portfolio API key and re-run prisma db seed, or run npm run sync:db."
+        "Set a portfolio API key and re-run prisma db seed, or run npm run sync:db.",
     );
   }
 
@@ -67,7 +68,7 @@ async function main() {
   const sectionCount = await prisma.section.count();
   const placementCount = await prisma.pageSection.count();
   console.log(
-    `✅ Seeded ${pageCount} pages, ${sectionCount} sections, ${placementCount} placements.`
+    `✅ Seeded ${pageCount} pages, ${sectionCount} sections, ${placementCount} placements.`,
   );
 
   const ctaDefault = await prisma.section.findUnique({
@@ -78,7 +79,7 @@ async function main() {
       where: { sectionId: ctaDefault.id },
     });
     console.log(
-      `   ↳ cta-default reused on ${ctaPlacements} pages (zero duplication)`
+      `   ↳ cta-default reused on ${ctaPlacements} pages (zero duplication)`,
     );
   }
 
@@ -90,7 +91,7 @@ async function main() {
       where: { sectionId: testimonialAndrew.id },
     });
     console.log(
-      `   ↳ testimonial-andrew reused on ${testimonialAndrewPlacements} pages`
+      `   ↳ testimonial-andrew reused on ${testimonialAndrewPlacements} pages`,
     );
   }
 }

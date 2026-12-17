@@ -12,7 +12,7 @@ const baseSection = {
 
 function testimonial(
   id: string,
-  displayHint: string | null = null
+  displayHint: string | null = null,
 ): SectionRecord {
   return {
     ...baseSection,
@@ -44,11 +44,11 @@ describe("SectionRenderer", () => {
             data: { heading: "Principal Architecture" },
           },
         ]}
-      />
+      />,
     );
 
     expect(
-      screen.getByRole("heading", { name: "Principal Architecture" })
+      screen.getByRole("heading", { name: "Principal Architecture" }),
     ).toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe("SectionRenderer", () => {
     const { container } = render(
       <SectionRenderer
         sections={[testimonial("t-1"), testimonial("t-2"), testimonial("t-3")]}
-      />
+      />,
     );
 
     const groupWrappers = container.querySelectorAll("section.bg-surface");
@@ -74,14 +74,16 @@ describe("SectionRenderer", () => {
           testimonial("compact-1", "compact"),
           testimonial("full-2"),
         ]}
-      />
+      />,
     );
 
     const groupWrappers = container.querySelectorAll("section.bg-surface");
     expect(groupWrappers).toHaveLength(2);
     expect(screen.getByText("Person full-1")).toBeInTheDocument();
     expect(screen.getByText("Person full-2")).toBeInTheDocument();
-    expect(await screen.findByText("View all testimonials")).toBeInTheDocument();
+    expect(
+      await screen.findByText("View all testimonials"),
+    ).toBeInTheDocument();
   });
 
   it("skips unknown section types without crashing", () => {
@@ -99,18 +101,18 @@ describe("SectionRenderer", () => {
             data: {},
           },
         ]}
-      />
+      />,
     );
 
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Unknown section type: "future_widget"')
+      expect.stringContaining('Unknown section type: "future_widget"'),
     );
     warnSpy.mockRestore();
   });
 
   it("handles missing sections input", () => {
     const { container } = render(
-      <SectionRenderer sections={undefined as unknown as SectionRecord[]} />
+      <SectionRenderer sections={undefined as unknown as SectionRecord[]} />,
     );
 
     expect(container).toBeEmptyDOMElement();

@@ -20,7 +20,9 @@ describe("assertLocalTestDatabase", () => {
       assertLocalTestDatabase({
         DATABASE_URL: "postgresql://user:s3cret@example.invalid/db",
       }),
-    ).toThrow("DATABASE_URL host example.invalid is not a local test database.");
+    ).toThrow(
+      "DATABASE_URL host example.invalid is not a local test database.",
+    );
 
     try {
       assertLocalTestDatabase({

@@ -30,8 +30,7 @@ export function Button({
   const variants = {
     primary:
       "bg-accent text-background shadow-accent-glow hover:bg-accent-hover",
-    ghost:
-      "bg-transparent text-accent border border-accent hover:bg-accent/10",
+    ghost: "bg-transparent text-accent border border-accent hover:bg-accent/10",
   };
 
   const classes = `${base} ${variants[variant]} ${className}`;

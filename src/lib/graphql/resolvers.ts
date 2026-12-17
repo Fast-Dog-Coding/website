@@ -39,13 +39,10 @@ const JSONScalar: GraphQLScalarType<unknown, unknown> = new GraphQLScalarType({
       case Kind.NULL:
         return null;
       case Kind.OBJECT:
-        return ast.fields.reduce(
-          (obj: Record<string, unknown>, field) => {
-            obj[field.name.value] = JSONScalar.parseLiteral(field.value);
-            return obj;
-          },
-          {}
-        );
+        return ast.fields.reduce((obj: Record<string, unknown>, field) => {
+          obj[field.name.value] = JSONScalar.parseLiteral(field.value);
+          return obj;
+        }, {});
       case Kind.LIST:
         return ast.values.map((value) => JSONScalar.parseLiteral(value));
       default:
@@ -96,7 +93,7 @@ function flattenPageSections(page: {
         ...ps.section,
         sortOrder: ps.sortOrder,
         displayHint: ps.displayHint,
-      } as Record<string, unknown>)
+      } as Record<string, unknown>),
     ),
   };
 }
