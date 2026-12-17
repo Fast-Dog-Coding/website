@@ -94,11 +94,11 @@ Vitest covers GraphQL resolvers and `SectionRenderer` grouping logic. Tests run 
 npm run test:run
 ```
 
-CI runs on every push and pull request. Production Vercel builds also run tests before `next build`.
+CI runs on every push and pull request. Production Vercel builds do not run the test suite. Before any test file loads, Vitest refuses `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and the `POSTGRES_*` URL variables unless each set value is empty or its host is `localhost`, `127.0.0.1`, or `::1`.
 
 ## Deployment
 
-Pushes to `main` deploy to Vercel automatically. The build script (`scripts/vercel-build.sh`) runs `prisma generate`, `prisma db push`, tests, then `next build`.
+Pushes to `main` deploy to Vercel automatically. The build script (`scripts/vercel-build.sh`) runs `prisma generate`, `prisma db push`, an optional seed, then `next build`. It does not run tests, so the production database URL is never passed to the suite.
 
 Required Vercel environment variables:
 

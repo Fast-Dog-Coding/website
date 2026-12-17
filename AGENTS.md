@@ -27,7 +27,7 @@ Layout:
 | `src/lib/graphql` | GraphQL schema and resolvers |
 | `src/lib/sync-resume.ts` | Résumé sync from the vendored client |
 | `prisma/schema.prisma` | Prisma schema |
-| `scripts/vercel-build.sh` | Deploy build: generate, schema push, `npm run test:run`, then `next build` |
+| `scripts/vercel-build.sh` | Deploy build: generate, schema push, optional seed, then `next build`. Tests are not run here |
 | `packages/resume-master` | Vendored résumé client; do not hand-edit |
 
 Commands (run from the repository root):
