@@ -48,15 +48,15 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Common scripts
 
-| Command            | Purpose                                               |
-| ------------------ | ----------------------------------------------------- |
-| `npm run launch`   | Dev server with environment checks (`scripts/dev.sh`) |
-| `npm run dev`      | Next.js dev server only                               |
-| `npm run build`    | Production build (Vercel: `scripts/vercel-build.sh`)  |
-| `npm run test`     | Vitest in watch mode                                  |
-| `npm run test:run` | Vitest single pass (CI)                               |
-| `npm run db:push`  | Sync Prisma schema to the database                    |
-| `npm run db:seed`  | Re-seed content (idempotent)                          |
+| Command            | Purpose                                                      |
+| ------------------ | ------------------------------------------------------------ |
+| `npm run launch`   | Dev server with environment checks (`scripts/dev.sh`)        |
+| `npm run dev`      | Next.js dev server only                                      |
+| `npm run build`    | Production build (Vercel: `scripts/vercel-build.sh`)         |
+| `npm run test`     | Vitest in watch mode                                         |
+| `npm run test:run` | Vitest single pass (CI)                                      |
+| `npm run db:push`  | Sync Prisma schema to the database                           |
+| `npm run db:seed`  | Seed local empty DB (or with `ALLOW_NON_EMPTY_LOCAL_SEED=1`) |
 
 ## Project layout
 
@@ -72,7 +72,7 @@ src/
 │   └── gql/                # In-process fetch for Server Components
 prisma/
 ├── schema.prisma           # Canonical data model
-└── seed.ts                 # Production content
+└── seed.ts                 # Local bootstrap content
 ```
 
 ## Documentation
@@ -98,7 +98,7 @@ CI runs on every push and pull request. Production Vercel builds do not run the 
 
 ## Deployment
 
-Pushes to `main` deploy to Vercel automatically. The build script (`scripts/vercel-build.sh`) runs `prisma generate`, `prisma db push`, an optional seed, then `next build`. It does not run tests, so the production database URL is never passed to the suite.
+Pushes to `main` deploy to Vercel automatically. The build script (`scripts/vercel-build.sh`) runs `prisma generate`, `prisma db push`, then `next build`. It does not seed and does not run tests, so the production database URL is never passed to the suite. Local `prisma db seed` refuses non-loopback hosts and non-empty `pages` tables unless `ALLOW_NON_EMPTY_LOCAL_SEED=1`.
 
 Required Vercel environment variables:
 

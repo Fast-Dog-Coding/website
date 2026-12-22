@@ -1,5 +1,5 @@
 /**
- * Database Seed — Production Content
+ * Database Seed — local bootstrap only
  *
  * Static pages and sections (home, services, about, contact, legal, privacy,
  * gallery index, testimonials index, CTAs) come from seed-content.ts.
@@ -7,6 +7,10 @@
  * Exhibits and testimonials are upserted from the resume-master portfolio
  * projection when RESUME_API_KEY (or RESUME_API_KEY_PORTFOLIO) is set.
  * Without a key, the shell still seeds and a message explains how to sync.
+ *
+ * Guards (see src/lib/seed-database-guard.ts):
+ * - Host must be loopback (localhost / 127.0.0.1 / ::1).
+ * - pages must be empty, unless ALLOW_NON_EMPTY_LOCAL_SEED=1 (local only).
  *
  * Run with: npx prisma db seed
  */
@@ -17,6 +21,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { getResume } from "@fastdogcoding/resume-master";
 import { pgPoolConfig } from "../src/lib/pg-config";
+import { assertSeedDatabaseAllowed } from "../src/lib/seed-database-guard";
 import { syncResume } from "../src/lib/sync-resume";
 import { seedStaticSite } from "./seed-content";
 
@@ -37,7 +42,10 @@ function resumeApiKey(): string | undefined {
 async function main() {
   console.log("🌱 Seeding database...");
 
-  // ── Clear existing data (idempotent re-seed) ──
+  const pageCount = await prisma.page.count();
+  assertSeedDatabaseAllowed({ pageCount });
+
+  // ── Clear existing data (local empty DB, or ALLOW_NON_EMPTY_LOCAL_SEED) ──
   await prisma.pageSection.deleteMany();
   await prisma.section.deleteMany();
   await prisma.page.deleteMany();

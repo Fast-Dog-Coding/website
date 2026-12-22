@@ -93,9 +93,8 @@ page_sections  — M:N join: which sections appear on which page, in what order,
 - **`sections`**: `type` (vocabulary term), `data` (JSONB), optional `slug` for addressable/reusable atoms.
 - **`page_sections`**: `sort_order`, optional `display_hint` (e.g. `compact` for inline testimonial quotes).
 
-Full DDL: `db/schema.sql` (reference artifact; keep in sync with Prisma).
 Prisma schema: `prisma/schema.prisma` (canonical for migrations / `db push`).
-Seed data: `prisma/seed.ts` (production copy from TDS § 4, idempotent re-seed).
+Seed data: `prisma/seed.ts` (local bootstrap only; refuses non-local or non-empty DBs unless `ALLOW_NON_EMPTY_LOCAL_SEED=1`).
 
 ### Section vocabulary (7 types — as implemented)
 
@@ -227,7 +226,6 @@ src/
 │
 └── types/index.ts
 
-db/schema.sql
 prisma/schema.prisma, seed.ts
 prisma.config.ts                     # Prisma 7 datasource + seed command
 Technical_Design_Spec.md
@@ -265,7 +263,7 @@ Technical_Design_Spec.md
 - [x] Project Charter + TDS produced (`brain-storm/`, `Technical_Design_Spec.md`)
 - [x] Next.js scaffold (TypeScript, Tailwind v4, App Router, `src/`)
 - [x] **Phase 0** — Tailwind theme, path aliases, directory structure
-- [x] **Phase 1** — `db/schema.sql`, Prisma schema, singleton, GraphQL server, seed
+- [x] **Phase 1** — Prisma schema, singleton, GraphQL server, seed
 - [x] **Phase 2** — `SectionRenderer`, UI atoms, universal route files
 - [x] **Phase 3** — All 7 section components (evolved vocabulary; see above)
 - [x] **Phase 4** — `SiteHeader`, `SiteFooter`, `HeaderNav`
