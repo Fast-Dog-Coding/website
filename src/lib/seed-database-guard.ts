@@ -10,6 +10,9 @@
  * - Host must be localhost, 127.0.0.1, or ::1.
  * - The pages table must be empty, unless ALLOW_NON_EMPTY_LOCAL_SEED is set.
  * - The override only applies on a local host; a remote host always refuses.
+ *
+ * Call {@link assertSeedHostAllowed} before creating a pool or Prisma client.
+ * Call {@link assertSeedDatabaseAllowed} after counting pages (host + empty).
  */
 
 export const SEED_DATABASE_URL_ENV_VARS = [
@@ -58,10 +61,13 @@ export function resolveSeedConnectionString(
   return undefined;
 }
 
-export function assertSeedDatabaseAllowed({
-  env = process.env,
-  pageCount,
-}: SeedDatabaseGuardInput): void {
+/**
+ * Refuse a non-local (or missing/unparseable) database URL.
+ * Safe to call before opening a pool or querying.
+ */
+export function assertSeedHostAllowed(
+  env: Record<string, string | undefined> = process.env,
+): void {
   const resolved = resolveSeedConnectionString(env);
   if (resolved === undefined) {
     throw new Error(
@@ -78,6 +84,17 @@ export function assertSeedDatabaseAllowed({
       `Seed refused: ${resolved.name} host ${host} is not a local database.`,
     );
   }
+}
+
+/**
+ * Host check, then refuse a non-empty pages table unless the local override
+ * is set. Remote hosts always refuse (override does not help).
+ */
+export function assertSeedDatabaseAllowed({
+  env = process.env,
+  pageCount,
+}: SeedDatabaseGuardInput): void {
+  assertSeedHostAllowed(env);
 
   if (pageCount > 0 && !isTruthyEnvFlag(env[ALLOW_NON_EMPTY_LOCAL_SEED])) {
     throw new Error(
