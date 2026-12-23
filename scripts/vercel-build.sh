@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Vercel production build: generate client, sync schema, optional seed, then Next.js.
+# Vercel production build: generate client, sync schema, then Next.js.
 set -eu
 
 if [ -f .env ]; then
@@ -23,14 +23,9 @@ fi
 # disable/prefer/require — verify-full is treated as prefer — and it accepts
 # invalid certificates unless sslaccept=strict. pg is not used for db push.
 # Keep sslmode=require and require a verified certificate. Scoped to this
-# command: prisma db seed uses pgPoolConfig, which rewrites sslmode to
+# command: later seed/app paths use pgPoolConfig, which rewrites sslmode to
 # verify-full for node-postgres and does not need sslaccept.
 PRISMA_DB_PUSH_URL="$(npx tsx scripts/print-prisma-db-push-url.ts)"
 DATABASE_URL="$PRISMA_DB_PUSH_URL" npx prisma db push
-
-if [ -n "${SEED_DATABASE:-}" ]; then
-  echo "SEED_DATABASE is set — running prisma db seed (one-time bootstrap)."
-  npx prisma db seed
-fi
 
 exec next build
