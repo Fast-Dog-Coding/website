@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Vercel production build: generate client, sync schema, then Next.js.
+# Vercel production build: generate client, apply migrations, then Next.js.
 set -eu
 
 if [ -f .env ]; then
@@ -21,11 +21,11 @@ fi
 
 # Quaint (Prisma schema engine 7.8.0) only understands sslmode
 # disable/prefer/require — verify-full is treated as prefer — and it accepts
-# invalid certificates unless sslaccept=strict. pg is not used for db push.
+# invalid certificates unless sslaccept=strict. pg is not used for migrate deploy.
 # Keep sslmode=require and require a verified certificate. Scoped to this
 # command: later seed/app paths use pgPoolConfig, which rewrites sslmode to
 # verify-full for node-postgres and does not need sslaccept.
-PRISMA_DB_PUSH_URL="$(npx tsx scripts/print-prisma-db-push-url.ts)"
-DATABASE_URL="$PRISMA_DB_PUSH_URL" npx prisma db push
+PRISMA_MIGRATE_URL="$(npx tsx scripts/print-prisma-migrate-url.ts)"
+DATABASE_URL="$PRISMA_MIGRATE_URL" npx prisma migrate deploy
 
 exec next build

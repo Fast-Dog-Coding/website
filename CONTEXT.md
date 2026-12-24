@@ -93,7 +93,7 @@ page_sections  — M:N join: which sections appear on which page, in what order,
 - **`sections`**: `type` (vocabulary term), `data` (JSONB), optional `slug` for addressable/reusable atoms.
 - **`page_sections`**: `sort_order`, optional `display_hint` (e.g. `compact` for inline testimonial quotes).
 
-Prisma schema: `prisma/schema.prisma` (canonical for migrations / `db push`).
+Prisma schema: `prisma/schema.prisma` (canonical). Migrations live in `prisma/migrations/` and are applied with `prisma migrate deploy`.
 Seed data: `prisma/seed.ts` (local bootstrap only; refuses non-local or non-empty DBs unless `ALLOW_NON_EMPTY_LOCAL_SEED=1`).
 
 ### Section vocabulary (7 types — as implemented)
@@ -180,10 +180,12 @@ reflect what ships.
 ```bash
 createdb fdc_website          # if needed
 # .env with DATABASE_URL=postgresql://...
-npx prisma db push
+npx prisma migrate deploy
 npx prisma db seed
 npm run launch                # or: ./scripts/dev.sh
 ```
+
+If a local database was created earlier with `prisma db push` and already has the current tables, mark the baseline applied once (`npx prisma migrate resolve --applied 0_baseline`) before later `migrate deploy` runs.
 
 `npm run launch` loads `.env`, installs deps if needed, runs `prisma generate`, checks the DB, then starts `next dev`.
 
@@ -227,6 +229,7 @@ src/
 └── types/index.ts
 
 prisma/schema.prisma, seed.ts
+prisma/migrations/                   # Committed SQL; Vercel build runs `prisma migrate deploy`
 prisma.config.ts                     # Prisma 7 datasource + seed command
 Technical_Design_Spec.md
 ```
@@ -273,7 +276,7 @@ Technical_Design_Spec.md
 
 **MVP code complete.** Remaining work is operational and optional:
 
-1. **Deploy** — pick host + managed Postgres, set env vars, run `db push` + seed in prod
+1. **Deploy** — pick host + managed Postgres, set env vars, apply migrations (`prisma migrate deploy`) in prod. Seed stays local.
 2. **Domain** — point `fastdogcoding.com` at deployment
 3. **Phase 7** — only if in-browser editing is wanted before continuing to seed/SQL edits
 

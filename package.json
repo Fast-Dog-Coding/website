@@ -30,6 +30,7 @@
     "launch": "zsh scripts/dev.sh",
     "build": "sh scripts/vercel-build.sh",
     "db:push": "prisma db push",
+    "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "sync:db": "tsx scripts/sync-resume.ts",
     "revalidate": "tsx scripts/revalidate.ts",
