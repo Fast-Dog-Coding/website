@@ -21,22 +21,22 @@ If a `CLAUDE.md` is present, it must contain only `@AGENTS.md`, so that every to
 
 Layout:
 
-| Path                                  | Role                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------ |
-| `src/app`                             | Routes and API                                                                 |
-| `src/_components/SectionRenderer.tsx` | Section type map (`SECTION_MAP`)                                               |
-| `src/lib/prisma.ts`                   | Prisma client; the `pg` Pool is built from `DATABASE_URL` at import            |
-| `src/lib/graphql`                     | GraphQL schema and resolvers                                                   |
-| `src/lib/sync-resume.ts`              | Résumé sync from the vendored client                                           |
-| `prisma/schema.prisma`                | Prisma schema                                                                  |
-| `scripts/vercel-build.sh`             | Deploy build: generate, schema push, then `next build`. Tests are not run here |
-| `packages/resume-master`              | Vendored résumé client; do not hand-edit                                       |
+| Path                                  | Role                                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/app`                             | Routes and API                                                                             |
+| `src/_components/SectionRenderer.tsx` | Section type map (`SECTION_MAP`)                                                           |
+| `src/lib/prisma.ts`                   | Prisma client; the `pg` Pool is built from `DATABASE_URL` at import                        |
+| `src/lib/graphql`                     | GraphQL schema and resolvers                                                               |
+| `src/lib/sync-resume.ts`              | Résumé sync from the vendored client                                                       |
+| `prisma/schema.prisma`                | Prisma schema                                                                              |
+| `scripts/vercel-build.sh`             | Deploy build: generate, `prisma migrate deploy`, then `next build`. Tests are not run here |
+| `packages/resume-master`              | Vendored résumé client; do not hand-edit                                                   |
 
 Commands (run from the repository root):
 
 ```bash
 npm ci
-npm run build          # pushes schema to whatever DATABASE_URL resolves to; local database only
+npm run build          # applies migrations to whatever DATABASE_URL resolves to; local database only
 npm run test:run       # NODE_ENV=test vitest run
 npm run typecheck      # tsc --noEmit
 npm run lint           # eslint . --max-warnings=0
@@ -93,7 +93,7 @@ npm run test:run
 npm run build
 ```
 
-`npm run build` pushes schema. Run it only when `DATABASE_URL` points at a local database.
+`npm run build` applies migrations. Run it only when `DATABASE_URL` points at a local database.
 
 Then confirm: no secrets or `.env*` files are staged, no new inline disables or ignore entries, and no PR opened without the owner's approval.
 
@@ -102,4 +102,4 @@ Then confirm: no secrets or `.env*` files are staged, no new inline disables or 
 - A new page is database rows, not a new route.
 - A new section type is one component plus a `SECTION_MAP` entry in `src/_components/SectionRenderer.tsx`.
 - Use Node 26 before install, build, or test.
-- Do not run `npm run build`, `db:push`, or `db:seed` unless the database is local. `scripts/vercel-build.sh` pushes schema to whatever `DATABASE_URL` resolves to.
+- Do not run `npm run build`, `db:migrate`, `db:push`, or `db:seed` unless the database is local. `scripts/vercel-build.sh` applies migrations to whatever `DATABASE_URL` resolves to.
