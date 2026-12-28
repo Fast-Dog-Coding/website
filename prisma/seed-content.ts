@@ -16,7 +16,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
   async function createSection(
     type: string,
     data: Prisma.InputJsonValue,
-    slug?: string
+    slug?: string,
   ) {
     return prisma.section.create({
       data: { type, data, slug: slug ?? null },
@@ -28,7 +28,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
     pageId: string,
     sectionId: string,
     sortOrder: number,
-    displayHint?: string
+    displayHint?: string,
   ) {
     return prisma.pageSection.create({
       data: {
@@ -83,7 +83,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       subheading: "Choose the channel that works best for you.",
       channels: CONTACT_CHANNELS,
     },
-    "cta-default"
+    "cta-default",
   );
 
   const ctaContact = await createSection(
@@ -93,7 +93,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       subheading: "Pick the method that suits you best.",
       channels: CONTACT_CHANNELS,
     },
-    "cta-contact"
+    "cta-contact",
   );
 
   // ════════════════════════════════════════════════════════════════
@@ -110,7 +110,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       cta_label: "Explore the Gallery",
       cta_href: "/gallery",
     },
-    "hero-home"
+    "hero-home",
   );
 
   const homeGalleryGrid = await createSection(
@@ -119,7 +119,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       parent_slug: "gallery",
       featured_limit: 3,
     },
-    "gallery-grid-home"
+    "gallery-grid-home",
   );
 
   // ── Gallery Page Sections ──
@@ -131,7 +131,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       subheading:
         "Each showcase represents a distinct challenge and a tailored architectural solution. The common thread is our focus on performance, scalability, and measurable business impact—a curated selection of work that demonstrates technical excellence under real-world constraints.",
     },
-    "hero-gallery"
+    "hero-gallery",
   );
 
   const galleryGrid = await createSection(
@@ -139,7 +139,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
     {
       parent_slug: "gallery",
     },
-    "gallery-grid-full"
+    "gallery-grid-full",
   );
 
   // ── Services Page Sections ──
@@ -153,7 +153,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       cta_label: "Start a Conversation",
       cta_href: "/contact",
     },
-    "hero-services"
+    "hero-services",
   );
 
   const servicesProse = await createSection(
@@ -194,7 +194,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
         "While Fast Dog Coding operates primarily as a consultancy, we are occasionally open to direct-hire technical leadership roles. These are reserved for exceptional, remote-only opportunities—a 'unicorn' alignment of a compelling mission, great people, and a strong engineering culture.",
       ].join("\n"),
     },
-    "prose-services"
+    "prose-services",
   );
 
   // ── About Page Sections ──
@@ -208,7 +208,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       cta_label: "Explore the Gallery",
       cta_href: "/gallery",
     },
-    "hero-about"
+    "hero-about",
   );
 
   const aboutProse = await createSection(
@@ -227,7 +227,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
         "",
         "In 2014, I landed a major engagement with a fantastic Canadian firm. Because I am a U.S. resident, cross-border regulations meant they couldn't hire me as a traditional employee. To make the partnership work, I needed to stand up an LLC, and I needed a name fast.",
         "",
-        "At the time, my wife and I had adopted three retired racing greyhounds: Rio, Wavorly, and Oriole. I wanted the company name to honor them, but using the word \"Greyhound\" felt like an open invitation for confusion with a certain bus line (\"No, ma'am, I can't book you a ticket to Cleveland, I'm an application developer\"). ",
+        'At the time, my wife and I had adopted three retired racing greyhounds: Rio, Wavorly, and Oriole. I wanted the company name to honor them, but using the word "Greyhound" felt like an open invitation for confusion with a certain bus line ("No, ma\'am, I can\'t book you a ticket to Cleveland, I\'m an application developer"). ',
         "",
         "'Fast Dog Coding' made the shortlist, the LLC registration was clear, and a business was born.",
         "",
@@ -250,7 +250,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
         "Because light attracts bugs.",
       ].join("\n"),
     },
-    "prose-about"
+    "prose-about",
   );
 
   // ── Contact Page Sections ──
@@ -262,7 +262,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       subheading:
         "Choose the channel that works best for you. We're ready to discuss your next technical challenge and explore how we can contribute to your success.",
     },
-    "hero-contact"
+    "hero-contact",
   );
 
   // ── Testimonials Page Sections ──
@@ -273,7 +273,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       heading: "Testimonials",
       subheading: "What clients and colleagues have to say.",
     },
-    "hero-testimonials"
+    "hero-testimonials",
   );
 
   // ── Legal & Privacy Prose ──
@@ -285,7 +285,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
         "# Legal Information",
         "",
         "## Terms of Use",
-        'This website is operated by Fast Dog Coding, LLC. The content on this website is provided for informational and demonstrative purposes only.',
+        "This website is operated by Fast Dog Coding, LLC. The content on this website is provided for informational and demonstrative purposes only.",
         "",
         "## Disclaimer",
         'The materials on this website are provided "as is". Fast Dog Coding, LLC makes no warranties, expressed or implied, and hereby disclaims all other warranties including, without limitation, implied warranties or conditions of merchantability, fitness for a particular purpose, or non-infringement of intellectual property or other violation of rights.',
@@ -294,7 +294,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
         "Unless otherwise noted, all content, design, and intellectual property on this site is owned by Fast Dog Coding, LLC. You may not reproduce or use this content without explicit permission.",
       ].join("\n"),
     },
-    "prose-legal"
+    "prose-legal",
   );
 
   const privacyProse = await createSection(
@@ -326,7 +326,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
         "If you have questions about this Privacy Policy, contact us using the information on [the Contact page](/contact).",
       ].join("\n"),
     },
-    "prose-privacy"
+    "prose-privacy",
   );
 
   // ════════════════════════════════════════════════════════════════

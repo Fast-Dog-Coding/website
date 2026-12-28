@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return Response.json(
       { error: "Revalidation failed", details: String(error) },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

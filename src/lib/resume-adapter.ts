@@ -202,11 +202,11 @@ export const TESTIMONIAL_CATALOG: readonly TestimonialPresentation[] = [
 ];
 
 const exhibitByProjectId = new Map(
-  EXHIBIT_CATALOG.map((entry) => [entry.projectId, entry])
+  EXHIBIT_CATALOG.map((entry) => [entry.projectId, entry]),
 );
 
 const testimonialByName = new Map(
-  TESTIMONIAL_CATALOG.map((entry) => [entry.name, entry])
+  TESTIMONIAL_CATALOG.map((entry) => [entry.name, entry]),
 );
 
 function cleanLabel(value: string): string {
@@ -262,7 +262,7 @@ export function projectToExhibitData(project: PortfolioProject): ExhibitData {
 
 export function resolveTestimonialCompany(
   reference: PortfolioReference,
-  work: readonly PortfolioWork[] = []
+  work: readonly PortfolioWork[] = [],
 ): string {
   if (reference.workId) {
     const match = work.find((entry) => entry.id === reference.workId);
@@ -283,7 +283,7 @@ export function resolveTestimonialRole(reference: PortfolioReference): string {
 
 export function referenceToTestimonialData(
   reference: PortfolioReference,
-  work: readonly PortfolioWork[] = []
+  work: readonly PortfolioWork[] = [],
 ): TestimonialData {
   return {
     name: reference.name,
@@ -320,7 +320,7 @@ export function mapExhibits(projection: PortfolioResume): MappedExhibit[] {
 }
 
 export function mapTestimonials(
-  projection: PortfolioResume
+  projection: PortfolioResume,
 ): MappedTestimonial[] {
   const work = projection.work ?? [];
   const mapped: MappedTestimonial[] = [];

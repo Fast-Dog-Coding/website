@@ -13,7 +13,7 @@ export function authorizeRevalidation(request: NextRequest): Response | null {
     console.error("REVALIDATION_SECRET is not configured");
     return Response.json(
       { error: "Revalidation is not configured" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -30,7 +30,7 @@ export function authorizeRevalidation(request: NextRequest): Response | null {
   if (!isValid) {
     return Response.json(
       { error: "Invalid revalidation token" },
-      { status: 401 }
+      { status: 401 },
     );
   }
 

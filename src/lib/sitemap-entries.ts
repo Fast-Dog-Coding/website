@@ -23,7 +23,7 @@ export interface SitemapSourcePage {
  */
 export function publishedSitemapEntries(
   pages: readonly SitemapSourcePage[],
-  baseUrl: string
+  baseUrl: string,
 ): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];
 

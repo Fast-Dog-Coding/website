@@ -1,4 +1,5 @@
 # CONTEXT.md — Fast Dog Coding Website
+
 ## Antigravity Handoff Document
 
 > **Purpose:** Read this file at the start of every new conversation in this project.
@@ -54,6 +55,7 @@ The app works like an HTML browser. The browser knows a fixed vocabulary of tags
 composes documents from that vocabulary without touching the browser's source code.
 
 This app works the same way:
+
 - **Vocabulary** = section `type` strings mapped in `SectionRenderer.tsx` (e.g. `hero`, `prose`, `exhibit`)
 - **Document** = a `pages` row plus ordered `page_sections` rows pointing at reusable `sections` rows
 - **Renderer** = `SectionRenderer.tsx`, which maps `section.type → React component`
@@ -62,7 +64,7 @@ This app works the same way:
 
 - **Adding a new page** = insert a `pages` row, create or reuse `sections` rows, wire them via
   `page_sections` (with `sort_order` and optional `display_hint`). No route or renderer changes.
-- **Adding a new section *type*** = create one `.tsx` file in `_components/sections/` + one entry in
+- **Adding a new section _type_** = create one `.tsx` file in `_components/sections/` + one entry in
   `SectionRenderer.tsx`'s `SECTION_MAP`.
 - **Reusing content across pages** = one `sections` row, multiple `page_sections` placements
   (e.g. shared CTA, testimonial snippets on home and project pages).
@@ -91,47 +93,46 @@ page_sections  — M:N join: which sections appear on which page, in what order,
 - **`sections`**: `type` (vocabulary term), `data` (JSONB), optional `slug` for addressable/reusable atoms.
 - **`page_sections`**: `sort_order`, optional `display_hint` (e.g. `compact` for inline testimonial quotes).
 
-Full DDL: `db/schema.sql` (reference artifact; keep in sync with Prisma).
-Prisma schema: `prisma/schema.prisma` (canonical for migrations / `db push`).
-Seed data: `prisma/seed.ts` (production copy from TDS § 4, idempotent re-seed).
+Prisma schema: `prisma/schema.prisma` (canonical). Migrations live in `prisma/migrations/` and are applied with `prisma migrate deploy`.
+Seed data: `prisma/seed.ts` (local bootstrap only; refuses non-local or non-empty DBs unless `ALLOW_NON_EMPTY_LOCAL_SEED=1`).
 
 ### Section vocabulary (7 types — as implemented)
 
-| type | Component | `data` keys (summary) |
-|---|---|---|
-| `hero` | `HeroSection` | `heading`, `subheading?`, `cta_label?`, `cta_href?` |
-| `prose` | `ProseSection` | `markdown` |
-| `gallery_grid` | `GalleryGrid` | `parent_slug`, `featured_limit?` — server-fetches child pages |
-| `exhibit` | `ExhibitSection` | `title`, `client`, `role`, `lede`, `challenge`, `approach`, `impact`, `tech_stack[]` |
-| `cta` | `CTASection` | `heading`, `subheading?`, `channels[]{ label, short_label, href, icon, micro_copy }` |
-| `testimonial` | `TestimonialSection` | `name`, `role`, `company`, `content`, `snippets[]` — use `display_hint` on join row |
-| `stat_bar` | `StatBar` | `stats[]{ label, value }` |
+| type           | Component            | `data` keys (summary)                                                                |
+| -------------- | -------------------- | ------------------------------------------------------------------------------------ |
+| `hero`         | `HeroSection`        | `heading`, `subheading?`, `cta_label?`, `cta_href?`                                  |
+| `prose`        | `ProseSection`       | `markdown`                                                                           |
+| `gallery_grid` | `GalleryGrid`        | `parent_slug`, `featured_limit?` — server-fetches child pages                        |
+| `exhibit`      | `ExhibitSection`     | `title`, `client`, `role`, `lede`, `challenge`, `approach`, `impact`, `tech_stack[]` |
+| `cta`          | `CTASection`         | `heading`, `subheading?`, `channels[]{ label, short_label, href, icon, micro_copy }` |
+| `testimonial`  | `TestimonialSection` | `name`, `role`, `company`, `content`, `snippets[]` — use `display_hint` on join row  |
+| `stat_bar`     | `StatBar`            | `stats[]{ label, value }`                                                            |
 
 TypeScript shapes for `exhibit` and `testimonial` live in `src/types/index.ts`; other section
 components define local interfaces inline.
 
 ### Seeded pages (current)
 
-| slug | Route | Nav | Notes |
-|---|---|---|---|
-| `home` | `/` | — | Via `app/page.tsx` (not `[page-id]`) |
-| `gallery` | `/gallery` | yes | Parent for showcase children |
-| `services` | `/services` | yes | |
-| `about` | `/about` | yes | |
-| `contact` | `/contact` | yes | |
-| `testimonials` | `/testimonials` | — | Full testimonial grid |
-| `legal` | `/legal` | — | Footer link only |
-| `privacy` | `/privacy` | — | Footer link only |
-| `homesalesone` | `/gallery/homesalesone` | — | Gallery child |
-| `candidate-vantage` | `/gallery/candidate-vantage` | — | Gallery child |
-| `candidate-concierge` | `/gallery/candidate-concierge` | — | Gallery child |
-| `edvisor` | `/gallery/edvisor` | — | Gallery child |
-| `lita` | `/gallery/lita` | — | Gallery child |
-| `digital-learning-guide` | `/gallery/digital-learning-guide` | — | Gallery child |
-| `compliance-attender` | `/gallery/compliance-attender` | — | Gallery child |
-| `phoenix` | `/gallery/phoenix` | — | Gallery child |
-| `exposure-monitoring` | `/gallery/exposure-monitoring` | — | Gallery child |
-| `buzzzone` | `/gallery/buzzzone` | — | Gallery child |
+| slug                     | Route                             | Nav | Notes                                |
+| ------------------------ | --------------------------------- | --- | ------------------------------------ |
+| `home`                   | `/`                               | —   | Via `app/page.tsx` (not `[page-id]`) |
+| `gallery`                | `/gallery`                        | yes | Parent for showcase children         |
+| `services`               | `/services`                       | yes |                                      |
+| `about`                  | `/about`                          | yes |                                      |
+| `contact`                | `/contact`                        | yes |                                      |
+| `testimonials`           | `/testimonials`                   | —   | Full testimonial grid                |
+| `legal`                  | `/legal`                          | —   | Footer link only                     |
+| `privacy`                | `/privacy`                        | —   | Footer link only                     |
+| `homesalesone`           | `/gallery/homesalesone`           | —   | Gallery child                        |
+| `candidate-vantage`      | `/gallery/candidate-vantage`      | —   | Gallery child                        |
+| `candidate-concierge`    | `/gallery/candidate-concierge`    | —   | Gallery child                        |
+| `edvisor`                | `/gallery/edvisor`                | —   | Gallery child                        |
+| `lita`                   | `/gallery/lita`                   | —   | Gallery child                        |
+| `digital-learning-guide` | `/gallery/digital-learning-guide` | —   | Gallery child                        |
+| `compliance-attender`    | `/gallery/compliance-attender`    | —   | Gallery child                        |
+| `phoenix`                | `/gallery/phoenix`                | —   | Gallery child                        |
+| `exposure-monitoring`    | `/gallery/exposure-monitoring`    | —   | Gallery child                        |
+| `buzzzone`               | `/gallery/buzzzone`               | —   | Gallery child                        |
 
 Run seed: `npx prisma db seed` (configured in `prisma.config.ts`).
 
@@ -139,13 +140,13 @@ Run seed: `npx prisma db seed` (configured in `prisma.config.ts`).
 
 ## TDS vs Implementation
 
-| TDS (original) | Current app |
-|---|---|
-| Flat `pages` + `sections` with `sort_order` on section | M:N via `page_sections`; sections reusable across pages |
-| `curated_exhibit_plaque` + hero + prose on project pages | Single `exhibit` section |
-| `pull_quote` + `testimonial_grid` | Single `testimonial` type; `display_hint` for compact vs full |
-| Zod per component | TypeScript interfaces only (Zod deferred) |
-| GraphQL mutations for editing | Queries only; mutations = Phase 7 |
+| TDS (original)                                           | Current app                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------- |
+| Flat `pages` + `sections` with `sort_order` on section   | M:N via `page_sections`; sections reusable across pages       |
+| `curated_exhibit_plaque` + hero + prose on project pages | Single `exhibit` section                                      |
+| `pull_quote` + `testimonial_grid`                        | Single `testimonial` type; `display_hint` for compact vs full |
+| Zod per component                                        | TypeScript interfaces only (Zod deferred)                     |
+| GraphQL mutations for editing                            | Queries only; mutations = Phase 7                             |
 
 The TDS remains valuable for copy, design tokens, and wireframes. Schema and component names above
 reflect what ships.
@@ -154,24 +155,24 @@ reflect what ships.
 
 ## Tech Stack
 
-| Layer | Choice | Notes |
-|---|---|---|
-| Frontend | Next.js 16 App Router (TypeScript) | `src/` directory; read `node_modules/next/dist/docs/` for API changes |
-| Styling | Tailwind CSS v4 | Theme tokens in `src/app/globals.css` (TDS § 3); appearance follows OS via `prefers-color-scheme` |
-| API | GraphQL via Apollo Server 5 | `src/app/api/graphql/route.ts` — **queries only** |
-| Data fetching | `gqlFetch` + tagged queries | `src/lib/gql/fetch.ts`, `src/lib/gql/queries.ts` |
-| ORM | Prisma 7 + `@prisma/adapter-pg` | Models: `Page`, `Section`, `PageSection` |
-| Database | PostgreSQL (`fdc_website` locally) | `DATABASE_URL` in `.env`; config in `prisma.config.ts` |
-| Markdown | `react-markdown` | Used in `ProseSection`, `ExhibitSection` |
-| Validation | TypeScript interfaces | Zod listed in TDS but not yet installed |
-| Auth (Phase 7) | next-auth (planned) | Credentials provider, owner-only — not implemented |
+| Layer          | Choice                             | Notes                                                                                             |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Frontend       | Next.js 16 App Router (TypeScript) | `src/` directory; read `node_modules/next/dist/docs/` for API changes                             |
+| Styling        | Tailwind CSS v4                    | Theme tokens in `src/app/globals.css` (TDS § 3); appearance follows OS via `prefers-color-scheme` |
+| API            | GraphQL via Apollo Server 5        | `src/app/api/graphql/route.ts` — **queries only**                                                 |
+| Data fetching  | `gqlFetch` + tagged queries        | `src/lib/gql/fetch.ts`, `src/lib/gql/queries.ts`                                                  |
+| ORM            | Prisma 7 + `@prisma/adapter-pg`    | Models: `Page`, `Section`, `PageSection`                                                          |
+| Database       | PostgreSQL (`fdc_website` locally) | `DATABASE_URL` in `.env`; config in `prisma.config.ts`                                            |
+| Markdown       | `react-markdown`                   | Used in `ProseSection`, `ExhibitSection`                                                          |
+| Validation     | TypeScript interfaces              | Zod listed in TDS but not yet installed                                                           |
+| Auth (Phase 7) | next-auth (planned)                | Credentials provider, owner-only — not implemented                                                |
 
 ### Environment variables
 
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | PostgreSQL connection string (required for Prisma, seed, sitemap) |
-| `REVALIDATION_SECRET` | Bearer token for `POST /api/revalidate` |
+| Variable               | Purpose                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection string (required for Prisma, seed, sitemap)                      |
+| `REVALIDATION_SECRET`  | Bearer token for `POST /api/revalidate`                                                |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap, Open Graph (default: `https://fastdogcoding.com`) |
 
 ### Local setup
@@ -179,10 +180,12 @@ reflect what ships.
 ```bash
 createdb fdc_website          # if needed
 # .env with DATABASE_URL=postgresql://...
-npx prisma db push
+npx prisma migrate deploy
 npx prisma db seed
 npm run launch                # or: ./scripts/dev.sh
 ```
+
+If a local database was created earlier with `prisma db push` and already has the current tables, mark the baseline applied once (`npx prisma migrate resolve --applied 0_baseline`) before later `migrate deploy` runs.
 
 `npm run launch` loads `.env`, installs deps if needed, runs `prisma generate`, checks the DB, then starts `next dev`.
 
@@ -225,8 +228,8 @@ src/
 │
 └── types/index.ts
 
-db/schema.sql
 prisma/schema.prisma, seed.ts
+prisma/migrations/                   # Committed SQL; Vercel build runs `prisma migrate deploy`
 prisma.config.ts                     # Prisma 7 datasource + seed command
 Technical_Design_Spec.md
 ```
@@ -252,6 +255,7 @@ Technical_Design_Spec.md
 - **Dog imagery:** None anywhere on the site except potentially one photo on `/about`.
 
 **External links (MVP):**
+
 - AI Concierge → `https://candidate-concierge.fastdogcoding.com/` (new tab)
 - Resume PDF → `https://fastdogcoding.com/files/resume.pdf` (new tab)
 
@@ -262,7 +266,7 @@ Technical_Design_Spec.md
 - [x] Project Charter + TDS produced (`brain-storm/`, `Technical_Design_Spec.md`)
 - [x] Next.js scaffold (TypeScript, Tailwind v4, App Router, `src/`)
 - [x] **Phase 0** — Tailwind theme, path aliases, directory structure
-- [x] **Phase 1** — `db/schema.sql`, Prisma schema, singleton, GraphQL server, seed
+- [x] **Phase 1** — Prisma schema, singleton, GraphQL server, seed
 - [x] **Phase 2** — `SectionRenderer`, UI atoms, universal route files
 - [x] **Phase 3** — All 7 section components (evolved vocabulary; see above)
 - [x] **Phase 4** — `SiteHeader`, `SiteFooter`, `HeaderNav`
@@ -272,7 +276,7 @@ Technical_Design_Spec.md
 
 **MVP code complete.** Remaining work is operational and optional:
 
-1. **Deploy** — pick host + managed Postgres, set env vars, run `db push` + seed in prod
+1. **Deploy** — pick host + managed Postgres, set env vars, apply migrations (`prisma migrate deploy`) in prod. Seed stays local.
 2. **Domain** — point `fastdogcoding.com` at deployment
 3. **Phase 7** — only if in-browser editing is wanted before continuing to seed/SQL edits
 

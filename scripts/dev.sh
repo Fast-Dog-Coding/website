@@ -20,7 +20,7 @@ if [[ ! -f .env ]]; then
     REVALIDATION_SECRET=dev-secret-change-me
     NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
-  Then: createdb fdc_website && npx prisma db push && npx prisma db seed"
+  Then: createdb fdc_website && npx prisma migrate deploy && npx prisma db seed"
 fi
 
 set -a
@@ -55,7 +55,7 @@ check_database() {
 
 if ! check_database; then
   warn "Cannot connect to PostgreSQL (${DATABASE_URL%%@*}@…)."
-  warn "Ensure Postgres is running, then: createdb fdc_website && npx prisma db push && npx prisma db seed"
+  warn "Ensure Postgres is running, then: createdb fdc_website && npx prisma migrate deploy && npx prisma db seed"
   read -r "?Continue without a database? [y/N] " reply
   case "$reply" in
     [yY]|[yY][eE][sS]) ;;

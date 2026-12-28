@@ -12,7 +12,9 @@ import "dotenv/config";
 import { revalidateSite, resolveSiteUrl } from "../src/lib/revalidate-site";
 
 function cliSiteUrl(): string | undefined {
-  return process.argv.slice(2).find((arg) => arg.trim() !== "" && !arg.startsWith("-"));
+  return process.argv
+    .slice(2)
+    .find((arg) => arg.trim() !== "" && !arg.startsWith("-"));
 }
 
 async function main() {

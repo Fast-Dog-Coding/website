@@ -48,7 +48,7 @@ export function pgPoolConfig(
 }
 
 /**
- * Connection string for `prisma db push`.
+ * Connection string for `prisma migrate deploy`.
  *
  * Quaint (Prisma schema engine shipped with engines 7.8.0) only understands
  * sslmode `disable`, `prefer`, and `require`. `verify-full` is silently
@@ -58,7 +58,7 @@ export function pgPoolConfig(
  * are unchanged. Seed still uses {@link pgPoolConfig}, which rewrites
  * sslmode to `verify-full` for node-postgres.
  */
-export function prismaDbPushUrl(
+export function prismaMigrateUrl(
   connectionString: string | undefined | null,
 ): string {
   if (!connectionString) return connectionString ?? "";

@@ -24,7 +24,8 @@ import { prisma } from "@/lib/prisma";
 import { syncResume } from "@/lib/sync-resume";
 
 function resumeApiKey(): string | undefined {
-  const key = process.env.RESUME_API_KEY || process.env.RESUME_API_KEY_PORTFOLIO;
+  const key =
+    process.env.RESUME_API_KEY || process.env.RESUME_API_KEY_PORTFOLIO;
   if (typeof key !== "string") return undefined;
   const trimmed = key.trim();
   return trimmed === "" ? undefined : trimmed;
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
     console.error("RESUME_API_KEY is not configured");
     return Response.json(
       { error: "Resume sync is not configured" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
           process.env.DATABASE_URL_UNPOOLED,
         ]),
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

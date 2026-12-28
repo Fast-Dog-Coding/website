@@ -89,11 +89,11 @@ const STATIC_PAGE_SLUGS = new Set([
 ]);
 
 const exhibitByPageSlug = new Map(
-  EXHIBIT_CATALOG.map((entry) => [entry.pageSlug, entry])
+  EXHIBIT_CATALOG.map((entry) => [entry.pageSlug, entry]),
 );
 
 const exhibitByProjectId = new Map(
-  EXHIBIT_CATALOG.map((entry) => [entry.projectId, entry])
+  EXHIBIT_CATALOG.map((entry) => [entry.projectId, entry]),
 );
 
 function toJson(value: ExhibitData | TestimonialData): Prisma.InputJsonValue {
@@ -102,12 +102,12 @@ function toJson(value: ExhibitData | TestimonialData): Prisma.InputJsonValue {
 
 async function requirePage(
   prisma: PrismaClient,
-  slug: string
+  slug: string,
 ): Promise<{ id: string }> {
   const page = await prisma.page.findUnique({ where: { slug } });
   if (!page) {
     throw new Error(
-      `Cannot sync resume content: page "${slug}" is missing. Seed static pages before syncing.`
+      `Cannot sync resume content: page "${slug}" is missing. Seed static pages before syncing.`,
     );
   }
   return page;
@@ -115,12 +115,12 @@ async function requirePage(
 
 async function requireSection(
   prisma: PrismaClient,
-  slug: string
+  slug: string,
 ): Promise<{ id: string }> {
   const section = await prisma.section.findUnique({ where: { slug } });
   if (!section) {
     throw new Error(
-      `Cannot sync resume content: section "${slug}" is missing. Seed static pages before syncing.`
+      `Cannot sync resume content: section "${slug}" is missing. Seed static pages before syncing.`,
     );
   }
   return section;
@@ -131,7 +131,7 @@ async function ensurePlacement(
   pageId: string,
   sectionId: string,
   sortOrder: number,
-  displayHint: string | null
+  displayHint: string | null,
 ): Promise<void> {
   await prisma.pageSection.upsert({
     where: { pageId_sectionId: { pageId, sectionId } },
@@ -144,7 +144,7 @@ async function upsertSection(
   prisma: PrismaClient,
   type: string,
   slug: string,
-  data: ExhibitData | TestimonialData
+  data: ExhibitData | TestimonialData,
 ): Promise<{ id: string }> {
   return prisma.section.upsert({
     where: { slug },
@@ -165,10 +165,10 @@ function activeCatalogProjectIds(projection: PortfolioResume): Set<string> {
 
 function logRetirement(
   action: "unpublished" | "would unpublish",
-  entry: RetiredGalleryExhibit
+  entry: RetiredGalleryExhibit,
 ): void {
   console.info(
-    `[sync-resume] ${action} gallery exhibit id=${entry.id} slug=${entry.slug} title=${JSON.stringify(entry.title)} projectId=${entry.projectId} exhibitSlug=${entry.exhibitSlug} path=${entry.path}`
+    `[sync-resume] ${action} gallery exhibit id=${entry.id} slug=${entry.slug} title=${JSON.stringify(entry.title)} projectId=${entry.projectId} exhibitSlug=${entry.exhibitSlug} path=${entry.path}`,
   );
 }
 
@@ -179,7 +179,7 @@ function logRetirement(
 async function retireStaleGalleryExhibits(
   prisma: PrismaClient,
   projection: PortfolioResume,
-  dryRun: boolean
+  dryRun: boolean,
 ): Promise<RetiredGalleryExhibit[]> {
   const activeIds = activeCatalogProjectIds(projection);
   const galleryPages = await prisma.page.findMany({
@@ -198,13 +198,13 @@ async function retireStaleGalleryExhibits(
 
   for (const page of galleryPages) {
     const presentation: ExhibitPresentation | undefined = exhibitByPageSlug.get(
-      page.slug
+      page.slug,
     );
     if (!presentation) continue;
 
     if (STATIC_PAGE_SLUGS.has(page.slug) || page.isNav) {
       console.warn(
-        `[sync-resume] refused to retire slug=${page.slug} (static marketing page or nav item)`
+        `[sync-resume] refused to retire slug=${page.slug} (static marketing page or nav item)`,
       );
       continue;
     }
@@ -239,7 +239,7 @@ async function retireStaleGalleryExhibits(
 export async function syncResume(
   prisma: PrismaClient,
   projection: PortfolioResume,
-  options: SyncResumeOptions = {}
+  options: SyncResumeOptions = {},
 ): Promise<SyncResumeResult> {
   const dryRun = options.dryRun === true;
 
@@ -259,7 +259,7 @@ export async function syncResume(
         prisma,
         "testimonial",
         testimonial.presentation.slug,
-        testimonial.data
+        testimonial.data,
       );
       testimonialIds.set(testimonial.presentation.slug, section.id);
     }
@@ -278,7 +278,7 @@ export async function syncResume(
         testimonialsPage.id,
         sectionId,
         presentation.sortOrder,
-        null
+        null,
       );
     }
 
@@ -295,7 +295,7 @@ export async function syncResume(
         home.id,
         andrewId,
         HOME_TESTIMONIAL_SORT_ORDER,
-        "compact"
+        "compact",
       );
     }
 
@@ -304,7 +304,7 @@ export async function syncResume(
         prisma,
         "exhibit",
         exhibit.presentation.exhibitSlug,
-        exhibit.data
+        exhibit.data,
       );
       const page = await upsertGalleryPage(prisma, exhibit.presentation);
       await ensurePlacement(prisma, page.id, section.id, 0, null);
@@ -314,7 +314,7 @@ export async function syncResume(
         const quoteId = await resolveTestimonialId(
           prisma,
           exhibit.presentation.testimonialSlug,
-          testimonialIds
+          testimonialIds,
         );
         if (quoteId) {
           await ensurePlacement(prisma, page.id, quoteId, nextOrder, "compact");
@@ -339,7 +339,7 @@ export async function syncResume(
 async function resolveTestimonialId(
   prisma: PrismaClient,
   slug: string,
-  known: Map<string, string>
+  known: Map<string, string>,
 ): Promise<string | undefined> {
   const cached = known.get(slug);
   if (cached) return cached;
@@ -349,7 +349,7 @@ async function resolveTestimonialId(
 
 async function upsertGalleryPage(
   prisma: PrismaClient,
-  presentation: ExhibitPresentation
+  presentation: ExhibitPresentation,
 ): Promise<{ id: string }> {
   return prisma.page.upsert({
     where: { slug: presentation.pageSlug },

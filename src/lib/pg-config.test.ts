@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pgPoolConfig, prismaDbPushUrl } from "./pg-config";
+import { pgPoolConfig, prismaMigrateUrl } from "./pg-config";
 
 const LOCAL_DATABASE_URL = "postgresql://localhost:5432/fdc_website";
 const NEON_URL =
@@ -7,9 +7,7 @@ const NEON_URL =
 
 describe("pgPoolConfig", () => {
   it("rewrites sslmode=require to verify-full", () => {
-    expect(
-      pgPoolConfig("postgresql://u:p@host/db?sslmode=require"),
-    ).toEqual({
+    expect(pgPoolConfig("postgresql://u:p@host/db?sslmode=require")).toEqual({
       connectionString: "postgresql://u:p@host/db?sslmode=verify-full",
     });
   });
@@ -66,54 +64,55 @@ describe("pgPoolConfig", () => {
   });
 
   it("returns invalid input unchanged", () => {
-    expect(pgPoolConfig("not a url")).toEqual({ connectionString: "not a url" });
+    expect(pgPoolConfig("not a url")).toEqual({
+      connectionString: "not a url",
+    });
   });
 });
 
-describe("prismaDbPushUrl", () => {
+describe("prismaMigrateUrl", () => {
   it("appends sslaccept=strict with & when the URL already has a query", () => {
-    expect(prismaDbPushUrl(NEON_URL)).toBe(`${NEON_URL}&sslaccept=strict`);
-    expect(
-      prismaDbPushUrl("postgresql://u:p@host/db?sslmode=require"),
-    ).toBe("postgresql://u:p@host/db?sslmode=require&sslaccept=strict");
+    expect(prismaMigrateUrl(NEON_URL)).toBe(`${NEON_URL}&sslaccept=strict`);
+    expect(prismaMigrateUrl("postgresql://u:p@host/db?sslmode=require")).toBe(
+      "postgresql://u:p@host/db?sslmode=require&sslaccept=strict",
+    );
   });
 
   it("uses ? when sslmode=require is present but the string has no query marker", () => {
-    expect(prismaDbPushUrl("postgresql://u:p@host/db&sslmode=require")).toBe(
+    expect(prismaMigrateUrl("postgresql://u:p@host/db&sslmode=require")).toBe(
       "postgresql://u:p@host/db&sslmode=require?sslaccept=strict",
     );
   });
 
   it("does not override an existing sslaccept", () => {
-    const strict =
-      "postgresql://u:p@host/db?sslmode=require&sslaccept=strict";
+    const strict = "postgresql://u:p@host/db?sslmode=require&sslaccept=strict";
     const loose =
       "postgresql://u:p@host/db?sslaccept=accept_invalid_certs&sslmode=require";
-    expect(prismaDbPushUrl(strict)).toBe(strict);
-    expect(prismaDbPushUrl(loose)).toBe(loose);
+    expect(prismaMigrateUrl(strict)).toBe(strict);
+    expect(prismaMigrateUrl(loose)).toBe(loose);
   });
 
   it("leaves URLs without sslmode=require unchanged", () => {
-    expect(prismaDbPushUrl(LOCAL_DATABASE_URL)).toBe(LOCAL_DATABASE_URL);
+    expect(prismaMigrateUrl(LOCAL_DATABASE_URL)).toBe(LOCAL_DATABASE_URL);
     expect(
-      prismaDbPushUrl("postgresql://u:p@host/db?sslmode=verify-full"),
+      prismaMigrateUrl("postgresql://u:p@host/db?sslmode=verify-full"),
     ).toBe("postgresql://u:p@host/db?sslmode=verify-full");
-    expect(prismaDbPushUrl("postgresql://u:p@host/db?sslmode=prefer")).toBe(
+    expect(prismaMigrateUrl("postgresql://u:p@host/db?sslmode=prefer")).toBe(
       "postgresql://u:p@host/db?sslmode=prefer",
     );
-    expect(prismaDbPushUrl("postgresql://u:p@host/db?sslmode=disable")).toBe(
+    expect(prismaMigrateUrl("postgresql://u:p@host/db?sslmode=disable")).toBe(
       "postgresql://u:p@host/db?sslmode=disable",
     );
   });
 
   it("returns unset and empty input unchanged", () => {
-    expect(prismaDbPushUrl(undefined)).toBe("");
-    expect(prismaDbPushUrl(null)).toBe("");
-    expect(prismaDbPushUrl("")).toBe("");
+    expect(prismaMigrateUrl(undefined)).toBe("");
+    expect(prismaMigrateUrl(null)).toBe("");
+    expect(prismaMigrateUrl("")).toBe("");
   });
 
   it("keeps sslmode=require so quaint does not treat verify-full as prefer", () => {
-    const url = prismaDbPushUrl(
+    const url = prismaMigrateUrl(
       "postgresql://u:p@host/db?channel_binding=require&sslmode=require",
     );
     expect(url).toContain("sslmode=require");

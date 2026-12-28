@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://fastdogcoding.com"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://fastdogcoding.com",
   ),
   title: {
     default: "Fast Dog Coding — Principal-Level Architecture",
@@ -85,4 +85,3 @@ export default function RootLayout({
     </html>
   );
 }
-

@@ -28,8 +28,16 @@ function createFakePrisma() {
     slug: "testimonials",
     title: "Testimonials",
   });
-  pages.set("gallery", { id: "page-gallery", slug: "gallery", title: "Gallery" });
-  pages.set("services", { id: "page-services", slug: "services", title: "Services" });
+  pages.set("gallery", {
+    id: "page-gallery",
+    slug: "gallery",
+    title: "Gallery",
+  });
+  pages.set("services", {
+    id: "page-services",
+    slug: "services",
+    title: "Services",
+  });
   sections.set("cta-default", {
     id: "section-cta",
     slug: "cta-default",
@@ -67,11 +75,7 @@ function createFakePrisma() {
         return created;
       },
       deleteMany: refuseDelete("pages"),
-      findMany: async ({
-        where,
-      }: {
-        where?: { parentSlug?: string };
-      }) =>
+      findMany: async ({ where }: { where?: { parentSlug?: string } }) =>
         [...pages.values()].filter((page) => {
           if (
             where?.parentSlug !== undefined &&
@@ -88,7 +92,9 @@ function createFakePrisma() {
         where: { id: string };
         data: { isPublished?: boolean };
       }) => {
-        const existing = [...pages.values()].find((page) => page.id === where.id);
+        const existing = [...pages.values()].find(
+          (page) => page.id === where.id,
+        );
         if (!existing) {
           throw new Error(`missing page ${where.id}`);
         }
@@ -134,7 +140,7 @@ function createFakePrisma() {
       }) => {
         const { pageId, sectionId } = where.pageId_sectionId;
         const index = placements.findIndex(
-          (row) => row.pageId === pageId && row.sectionId === sectionId
+          (row) => row.pageId === pageId && row.sectionId === sectionId,
         );
         if (index >= 0) {
           placements[index] = { ...placements[index], ...update };
@@ -209,10 +215,18 @@ describe("syncResume", () => {
     const fake = createFakePrisma();
     const result = await syncResume(fake.prisma, projection);
 
-    expect(result.exhibits).toEqual(["exhibit-resume-master", "exhibit-homesalesone"]);
-    expect(result.testimonials).toEqual(["testimonial-jason", "testimonial-andrew"]);
+    expect(result.exhibits).toEqual([
+      "exhibit-resume-master",
+      "exhibit-homesalesone",
+    ]);
+    expect(result.testimonials).toEqual([
+      "testimonial-jason",
+      "testimonial-andrew",
+    ]);
     expect(fake.deleted).toEqual([]);
-    expect(fake.sections.get("hero-home")?.data).toEqual({ heading: "Keep me" });
+    expect(fake.sections.get("hero-home")?.data).toEqual({
+      heading: "Keep me",
+    });
     expect(fake.pages.get("services")?.title).toBe("Services");
     expect(fake.pages.has("not-a-catalog-project")).toBe(false);
 
@@ -232,7 +246,9 @@ describe("syncResume", () => {
     });
 
     const homeQuote = fake.placements.find(
-      (row) => row.pageId === "page-home" && row.sectionId === "section-testimonial-andrew"
+      (row) =>
+        row.pageId === "page-home" &&
+        row.sectionId === "section-testimonial-andrew",
     );
     expect(homeQuote).toMatchObject({ sortOrder: 2, displayHint: "compact" });
 
@@ -245,18 +261,22 @@ describe("syncResume", () => {
     ]);
 
     const homesalesPlacements = fake.placements.filter(
-      (row) => row.pageId === "page-homesalesone"
+      (row) => row.pageId === "page-homesalesone",
     );
-    expect(homesalesPlacements.map((row) => [row.sortOrder, row.displayHint])).toEqual([
+    expect(
+      homesalesPlacements.map((row) => [row.sortOrder, row.displayHint]),
+    ).toEqual([
       [0, null],
       [1, "compact"],
       [2, null],
     ]);
 
     const resumePlacements = fake.placements.filter(
-      (row) => row.pageId === "page-resume-master"
+      (row) => row.pageId === "page-resume-master",
     );
-    expect(resumePlacements.map((row) => [row.sortOrder, row.sectionId])).toEqual([
+    expect(
+      resumePlacements.map((row) => [row.sortOrder, row.sectionId]),
+    ).toEqual([
       [0, "section-exhibit-resume-master"],
       [1, "section-cta"],
     ]);
@@ -269,14 +289,16 @@ describe("syncResume", () => {
     expect(again.exhibits).toHaveLength(2);
     expect(fake.pages.size).toBe(4 + 2);
     expect(
-      fake.placements.filter((row) => row.pageId === "page-homesalesone")
+      fake.placements.filter((row) => row.pageId === "page-homesalesone"),
     ).toHaveLength(3);
   });
 
   it("refuses to sync when the gallery anchor is missing", async () => {
     const fake = createFakePrisma();
     fake.pages.delete("gallery");
-    await expect(syncResume(fake.prisma, projection)).rejects.toThrow(/gallery/);
+    await expect(syncResume(fake.prisma, projection)).rejects.toThrow(
+      /gallery/,
+    );
     expect(fake.sections.has("exhibit-homesalesone")).toBe(false);
   });
 
@@ -338,8 +360,8 @@ describe("syncResume", () => {
       ]);
       expect(info).toHaveBeenCalledWith(
         expect.stringContaining(
-          'unpublished gallery exhibit id=page-phoenix slug=phoenix title="Phoenix — Investment Lifecycle Management" projectId=phoenix exhibitSlug=exhibit-phoenix path=/gallery/phoenix'
-        )
+          'unpublished gallery exhibit id=page-phoenix slug=phoenix title="Phoenix — Investment Lifecycle Management" projectId=phoenix exhibitSlug=exhibit-phoenix path=/gallery/phoenix',
+        ),
       );
 
       expect(fake.pages.get("phoenix")).toMatchObject({
@@ -348,30 +370,38 @@ describe("syncResume", () => {
         parentSlug: "gallery",
         title: "Phoenix — Investment Lifecycle Management",
       });
-      expect(fake.sections.get("exhibit-phoenix")?.data).toEqual({ title: "Phoenix" });
-      expect(
-        fake.placements.some((row) => row.pageId === "page-phoenix")
-      ).toBe(true);
+      expect(fake.sections.get("exhibit-phoenix")?.data).toEqual({
+        title: "Phoenix",
+      });
+      expect(fake.placements.some((row) => row.pageId === "page-phoenix")).toBe(
+        true,
+      );
       expect(fake.pages.get("hand-built")).toMatchObject({
         isPublished: true,
         title: "Hand built exhibit",
       });
       expect(fake.pages.get("edvisor")?.isPublished).toBe(true);
       expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining("refused to retire slug=edvisor")
+        expect.stringContaining("refused to retire slug=edvisor"),
       );
       expect(fake.pages.get("services")?.title).toBe("Services");
       expect(fake.pages.get("gallery")?.title).toBe("Gallery");
       expect(fake.pages.get("home")?.slug).toBe("home");
-      expect(fake.sections.get("hero-home")?.data).toEqual({ heading: "Keep me" });
+      expect(fake.sections.get("hero-home")?.data).toEqual({
+        heading: "Keep me",
+      });
       expect(fake.deleted).toEqual([]);
-      expect(fake.updates).toEqual([{ id: "page-phoenix", isPublished: false }]);
+      expect(fake.updates).toEqual([
+        { id: "page-phoenix", isPublished: false },
+      ]);
 
       info.mockClear();
       const again = await syncResume(fake.prisma, projection);
       expect(again.retired).toEqual([]);
       expect(fake.pages.get("phoenix")?.isPublished).toBe(false);
-      expect(fake.updates).toEqual([{ id: "page-phoenix", isPublished: false }]);
+      expect(fake.updates).toEqual([
+        { id: "page-phoenix", isPublished: false },
+      ]);
       expect(fake.deleted).toEqual([]);
       expect(info).not.toHaveBeenCalled();
     } finally {
@@ -393,7 +423,9 @@ describe("syncResume", () => {
 
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
-      const result = await syncResume(fake.prisma, projection, { dryRun: true });
+      const result = await syncResume(fake.prisma, projection, {
+        dryRun: true,
+      });
 
       expect(result.dryRun).toBe(true);
       expect(result.exhibits).toEqual([
@@ -409,7 +441,9 @@ describe("syncResume", () => {
       expect(fake.deleted).toEqual([]);
       expect(fake.pages.get("services")?.title).toBe("Services");
       expect(info).toHaveBeenCalledWith(
-        expect.stringContaining("would unpublish gallery exhibit id=page-phoenix")
+        expect.stringContaining(
+          "would unpublish gallery exhibit id=page-phoenix",
+        ),
       );
     } finally {
       info.mockRestore();

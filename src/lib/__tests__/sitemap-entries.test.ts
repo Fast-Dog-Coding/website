@@ -44,7 +44,7 @@ describe("publishedSitemapEntries", () => {
           isPublished: false,
         },
       ],
-      "https://fastdogcoding.com"
+      "https://fastdogcoding.com",
     );
 
     expect(entries.map((entry) => entry.url)).toEqual([
@@ -53,7 +53,10 @@ describe("publishedSitemapEntries", () => {
       "https://fastdogcoding.com/gallery",
       "https://fastdogcoding.com/gallery/homesalesone",
     ]);
-    expect(entries[0]).toMatchObject({ priority: 1, changeFrequency: "weekly" });
+    expect(entries[0]).toMatchObject({
+      priority: 1,
+      changeFrequency: "weekly",
+    });
     expect(entries[3]).toMatchObject({
       priority: 0.8,
       lastModified: updatedAt,

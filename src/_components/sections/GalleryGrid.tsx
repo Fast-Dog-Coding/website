@@ -22,8 +22,7 @@ export async function GalleryGrid({
   data: Record<string, unknown>;
   displayHint?: string | null;
 }) {
-  const { parent_slug, featured_limit } =
-    data as unknown as GalleryData;
+  const { parent_slug, featured_limit } = data as unknown as GalleryData;
 
   const { pages } = await gqlFetch<PagesQueryResponse>(PAGES_QUERY, {
     parentSlug: parent_slug,
@@ -31,7 +30,9 @@ export async function GalleryGrid({
   });
 
   const safePages = pages || [];
-  const displayPages = featured_limit ? safePages.slice(0, featured_limit) : safePages;
+  const displayPages = featured_limit
+    ? safePages.slice(0, featured_limit)
+    : safePages;
 
   if (displayPages.length === 0) {
     return null;
@@ -44,15 +45,13 @@ export async function GalleryGrid({
           {displayPages.map((page) => {
             // Extract data from the exhibit section
             const exhibitSection = page.sections?.find(
-              (s) => s.type === "exhibit"
+              (s) => s.type === "exhibit",
             );
-            const exhibitData = (exhibitSection?.data ?? {}) as unknown as ExhibitData;
+            const exhibitData = (exhibitSection?.data ??
+              {}) as unknown as ExhibitData;
 
             return (
-              <Card
-                key={page.id}
-                href={`/${parent_slug}/${page.slug}`}
-              >
+              <Card key={page.id} href={`/${parent_slug}/${page.slug}`}>
                 <div className="flex flex-col gap-4">
                   <h3 className="text-2xl font-semibold text-primary">
                     {exhibitData.title || page.title}

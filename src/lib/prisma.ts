@@ -18,7 +18,7 @@ function createPrismaClient(): PrismaClient {
   if (!connectionString) {
     throw new Error(
       "DATABASE_URL environment variable is not set. " +
-        "Check your .env file or environment configuration."
+        "Check your .env file or environment configuration.",
     );
   }
 

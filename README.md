@@ -15,17 +15,17 @@ Most portfolio sites are static brochures. This one works like a browser:
 - **Document** — `pages` + ordered `page_sections` rows pointing at reusable `sections`
 - **Renderer** — maps each type to a React component without hard-coded routes per page
 
-Add a new page by seeding the database. Add a new section *type* by creating one component and one map entry. Swap the database and you could run a different site from the same codebase.
+Add a new page by seeding the database. Add a new section _type_ by creating one component and one map entry. Swap the database and you could run a different site from the same codebase.
 
 ## Tech stack
 
-| Layer | Choice |
-|-------|--------|
-| Framework | Next.js 16 (App Router, TypeScript) |
-| Styling | Tailwind CSS v4 |
-| API | GraphQL (Apollo Server 5) — queries only |
-| Data | PostgreSQL via Prisma 7 |
-| Deploy | Vercel |
+| Layer     | Choice                                   |
+| --------- | ---------------------------------------- |
+| Framework | Next.js 16 (App Router, TypeScript)      |
+| Styling   | Tailwind CSS v4                          |
+| API       | GraphQL (Apollo Server 5) — queries only |
+| Data      | PostgreSQL via Prisma 7                  |
+| Deploy    | Vercel                                   |
 
 ## Quick start
 
@@ -39,7 +39,7 @@ cp .env.example .env
 
 createdb fdc_website          # if needed
 npm install
-npx prisma db push
+npx prisma migrate deploy
 npx prisma db seed
 npm run launch                # loads .env, checks DB, starts next dev
 ```
@@ -48,15 +48,16 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Common scripts
 
-| Command | Purpose |
-|---------|---------|
-| `npm run launch` | Dev server with environment checks (`scripts/dev.sh`) |
-| `npm run dev` | Next.js dev server only |
-| `npm run build` | Production build (Vercel: `scripts/vercel-build.sh`) |
-| `npm run test` | Vitest in watch mode |
-| `npm run test:run` | Vitest single pass (CI) |
-| `npm run db:push` | Sync Prisma schema to the database |
-| `npm run db:seed` | Re-seed content (idempotent) |
+| Command              | Purpose                                                        |
+| -------------------- | -------------------------------------------------------------- |
+| `npm run launch`     | Dev server with environment checks (`scripts/dev.sh`)          |
+| `npm run dev`        | Next.js dev server only                                        |
+| `npm run build`      | Production build (Vercel: `scripts/vercel-build.sh`)           |
+| `npm run test`       | Vitest in watch mode                                           |
+| `npm run test:run`   | Vitest single pass (CI)                                        |
+| `npm run db:migrate` | Apply committed Prisma migrations (`prisma migrate deploy`)    |
+| `npm run db:push`    | Local-only schema sync; prefer migrations for shared databases |
+| `npm run db:seed`    | Seed local empty DB (or with `ALLOW_NON_EMPTY_LOCAL_SEED=1`)   |
 
 ## Project layout
 
@@ -72,17 +73,18 @@ src/
 │   └── gql/                # In-process fetch for Server Components
 prisma/
 ├── schema.prisma           # Canonical data model
-└── seed.ts                 # Production content
+├── migrations/             # Committed SQL applied by `prisma migrate deploy`
+└── seed.ts                 # Local bootstrap content
 ```
 
 ## Documentation
 
-| File | Purpose |
-|------|---------|
-| [CONTEXT.md](./CONTEXT.md) | Architecture handoff — start here for deep context |
+| File                                                   | Purpose                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| [CONTEXT.md](./CONTEXT.md)                             | Architecture handoff — start here for deep context      |
 | [Technical_Design_Spec.md](./Technical_Design_Spec.md) | Original design blueprint (historical; app has evolved) |
-| [TRADEMARK.md](./TRADEMARK.md) | Brand guidelines for forks |
-| [AGENTS.md](./AGENTS.md) | Notes for AI coding assistants |
+| [TRADEMARK.md](./TRADEMARK.md)                         | Brand guidelines for forks                              |
+| [AGENTS.md](./AGENTS.md)                               | Notes for AI coding assistants                          |
 
 When the TDS and the running app disagree, trust the code and `CONTEXT.md`.
 
@@ -94,20 +96,22 @@ Vitest covers GraphQL resolvers and `SectionRenderer` grouping logic. Tests run 
 npm run test:run
 ```
 
-CI runs on every push and pull request. Production Vercel builds also run tests before `next build`.
+CI runs on every push and pull request. Production Vercel builds do not run the test suite. Before any test file loads, Vitest refuses `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and the `POSTGRES_*` URL variables unless each set value is empty or its host is `localhost`, `127.0.0.1`, or `::1`.
 
 ## Deployment
 
-Pushes to `main` deploy to Vercel automatically. The build script (`scripts/vercel-build.sh`) runs `prisma generate`, `prisma db push`, tests, then `next build`.
+Pushes to `main` deploy to Vercel automatically. The build script (`scripts/vercel-build.sh`) runs `prisma generate`, `prisma migrate deploy`, then `next build`. Schema changes land as committed SQL under `prisma/migrations/`. The build does not seed and does not run tests, so the production database URL is never passed to the suite. Local `prisma db seed` refuses non-loopback hosts and non-empty `pages` tables unless `ALLOW_NON_EMPTY_LOCAL_SEED=1`.
+
+An existing database that already has the current tables must be baselined once with `prisma migrate resolve --applied 0_baseline` before `prisma migrate deploy` can succeed. After that, apply later migrations with `npx prisma migrate deploy` (or `npm run db:migrate`). `prisma db push` remains available for local experiments only.
 
 Required Vercel environment variables:
 
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | PostgreSQL (Neon pooled URL) |
-| `DATABASE_URL_UNPOOLED` | Direct URL for `db push` during build |
-| `REVALIDATION_SECRET` | Bearer token for on-demand revalidation |
-| `NEXT_PUBLIC_SITE_URL` | Canonical URL (`https://fastdogcoding.com`) |
+| Variable                | Purpose                                      |
+| ----------------------- | -------------------------------------------- |
+| `DATABASE_URL`          | PostgreSQL (Neon pooled URL)                 |
+| `DATABASE_URL_UNPOOLED` | Direct URL for `migrate deploy` during build |
+| `REVALIDATION_SECRET`   | Bearer token for on-demand revalidation      |
+| `NEXT_PUBLIC_SITE_URL`  | Canonical URL (`https://fastdogcoding.com`)  |
 
 ## Forking
 

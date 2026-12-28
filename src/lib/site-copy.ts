@@ -14,5 +14,5 @@ export const HOME_HERO = {
 /** Plain-text form of the home hero headline (normal spaces). */
 export const HOME_HERO_HEADING_TEXT = HOME_HERO.heading.replaceAll(
   "\u00a0",
-  " "
+  " ",
 );

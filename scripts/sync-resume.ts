@@ -23,10 +23,11 @@ import { syncResume } from "../src/lib/sync-resume";
 import { revalidateSite } from "../src/lib/revalidate-site";
 
 function readApiKey(): string {
-  const apiKey = process.env.RESUME_API_KEY || process.env.RESUME_API_KEY_PORTFOLIO;
+  const apiKey =
+    process.env.RESUME_API_KEY || process.env.RESUME_API_KEY_PORTFOLIO;
   if (typeof apiKey !== "string" || apiKey.trim() === "") {
     throw new Error(
-      "RESUME_API_KEY is not set. Set RESUME_API_KEY or RESUME_API_KEY_PORTFOLIO to the portfolio key issued by resume-master."
+      "RESUME_API_KEY is not set. Set RESUME_API_KEY or RESUME_API_KEY_PORTFOLIO to the portfolio key issued by resume-master.",
     );
   }
   return apiKey.trim();
@@ -50,17 +51,18 @@ async function main() {
     const result = await syncResume(prisma, projection, { dryRun });
     const exhibitSummary = result.exhibits.join(", ") || "(none)";
     const testimonialSummary = result.testimonials.join(", ") || "(none)";
-    const retiredSummary = result.retired.map((entry) => entry.slug).join(", ") || "(none)";
+    const retiredSummary =
+      result.retired.map((entry) => entry.slug).join(", ") || "(none)";
     const wrote = dryRun ? "Would upsert" : "Upserted";
     const retiredVerb = dryRun ? "Would unpublish" : "Unpublished";
     console.log(
-      `${wrote} ${result.exhibits.length} exhibit${result.exhibits.length === 1 ? "" : "s"}: ${exhibitSummary}`
+      `${wrote} ${result.exhibits.length} exhibit${result.exhibits.length === 1 ? "" : "s"}: ${exhibitSummary}`,
     );
     console.log(
-      `${wrote} ${result.testimonials.length} testimonial${result.testimonials.length === 1 ? "" : "s"}: ${testimonialSummary}`
+      `${wrote} ${result.testimonials.length} testimonial${result.testimonials.length === 1 ? "" : "s"}: ${testimonialSummary}`,
     );
     console.log(
-      `${retiredVerb} ${result.retired.length} gallery exhibit${result.retired.length === 1 ? "" : "s"}: ${retiredSummary}`
+      `${retiredVerb} ${result.retired.length} gallery exhibit${result.retired.length === 1 ? "" : "s"}: ${retiredSummary}`,
     );
     if (dryRun) {
       console.log("Dry run: no rows written.");
@@ -74,7 +76,7 @@ async function main() {
     console.log(
       dryRun
         ? "Skipping ISR revalidation (--dry-run)."
-        : "Skipping ISR revalidation (--no-revalidate)."
+        : "Skipping ISR revalidation (--no-revalidate).",
     );
     return;
   }
