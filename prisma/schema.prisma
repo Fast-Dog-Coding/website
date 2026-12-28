@@ -12,6 +12,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum PageStatus {
+  draft
+  published
+  archived
+}
+
 model Page {
   id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug         String        @unique @db.VarChar(255)
@@ -21,6 +27,7 @@ model Page {
   title        String        @db.VarChar(500)
   metaDesc     String?       @map("meta_desc")
   isPublished  Boolean       @default(false)   @map("is_published")
+  status       PageStatus    @default(draft)
   isNav        Boolean       @default(false)   @map("is_nav")
   navLabel     String?       @db.VarChar(100)  @map("nav_label")
   sortOrder    Int           @default(0)       @map("sort_order")
