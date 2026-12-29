@@ -340,6 +340,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       metaDesc:
         "Fast Dog Coding delivers principal-level software architecture and development for enterprise systems. Explore showcases of robust, scalable solutions built for impact.",
       isPublished: true,
+      status: "published",
       isNav: false,
       sortOrder: 0,
     },
@@ -352,6 +353,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       metaDesc:
         "Explore a curated gallery of enterprise-level software architecture and development projects by Fast Dog Coding, showcasing technical solutions and business impact.",
       isPublished: true,
+      status: "published",
       isNav: true,
       navLabel: "Gallery",
       sortOrder: 1,
@@ -365,6 +367,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       metaDesc:
         "Discover the full range of services, from full-stack architecture to technical leadership, and find the flexible engagement model that fits your project needs.",
       isPublished: true,
+      status: "published",
       isNav: true,
       navLabel: "Services",
       sortOrder: 2,
@@ -378,6 +381,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       metaDesc:
         "Meet the architect behind Fast Dog Coding. Learn about the philosophy, the process, and the greyhounds that inspired it all.",
       isPublished: true,
+      status: "published",
       isNav: true,
       navLabel: "About",
       sortOrder: 3,
@@ -391,6 +395,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       metaDesc:
         "Start a conversation with Fast Dog Coding. Connect via LinkedIn, email, book a call, or chat with the Candidate Concierge to discuss your next technical challenge.",
       isPublished: true,
+      status: "published",
       isNav: true,
       navLabel: "Contact",
       sortOrder: 4,
@@ -404,6 +409,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       metaDesc:
         "What clients and colleagues say about working with Fast Dog Coding.",
       isPublished: true,
+      status: "published",
       isNav: false,
       sortOrder: 0,
     },
@@ -415,6 +421,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       title: "Legal Information",
       metaDesc: "Legal information and terms of use for Fast Dog Coding.",
       isPublished: true,
+      status: "published",
       isNav: false,
       sortOrder: 0,
     },
@@ -426,6 +433,7 @@ export async function seedStaticSite(prisma: PrismaClient): Promise<void> {
       title: "Privacy Policy",
       metaDesc: "Privacy policy for Fast Dog Coding.",
       isPublished: true,
+      status: "published",
       isNav: false,
       sortOrder: 0,
     },

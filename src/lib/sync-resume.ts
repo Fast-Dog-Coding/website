@@ -11,14 +11,15 @@
  *   gallery children that are not in the catalog — is never retired.
  * - The keep set is project ids present in this projection and in
  *   `EXHIBIT_CATALOG`. A managed gallery page whose project id is outside
- *   that set is unpublished (`isPublished = false`) when it is currently
- *   published.
+ *   that set is archived (`status = archived`, `isPublished = false`) when
+ *   it is not already archived.
  * - The page row, slug, title, meta description, exhibit section, and
- *   placements stay. The public route already 404s when `isPublished` is
- *   false, and the surviving slug is enough to add a redirect later.
+ *   placements stay. The public route already 404s when the page is not
+ *   visible, and the surviving slug is enough to add a redirect later.
  *   A later projection that includes the project republishes the page,
- *   because the gallery upsert sets `isPublished` back to true.
- * - Already-unpublished managed pages are left untouched, so a second run
+ *   because the gallery upsert sets `status` to `published` and
+ *   `isPublished` back to true.
+ * - Already-archived managed pages are left untouched, so a second run
  *   is a no-op for retirement.
  * - Testimonial sections are not retired. Sync upserts them, but they are
  *   shared with the static testimonials index and the home featured quote,
@@ -39,6 +40,7 @@ import {
   TESTIMONIAL_CATALOG,
   type ExhibitPresentation,
 } from "@/lib/resume-adapter";
+import { pageStatusWrite } from "@/lib/page-visibility";
 
 export interface RetiredGalleryExhibit {
   /** Page id, kept so the row can be found after the slug is reused in a redirect. */
@@ -189,7 +191,7 @@ async function retireStaleGalleryExhibits(
       slug: true,
       title: true,
       parentSlug: true,
-      isPublished: true,
+      status: true,
       isNav: true,
     },
   });
@@ -210,7 +212,7 @@ async function retireStaleGalleryExhibits(
     }
 
     if (activeIds.has(presentation.projectId)) continue;
-    if (page.isPublished !== true) continue;
+    if (page.status === "archived") continue;
 
     const entry: RetiredGalleryExhibit = {
       id: page.id,
@@ -224,7 +226,7 @@ async function retireStaleGalleryExhibits(
     if (!dryRun) {
       await prisma.page.update({
         where: { id: page.id },
-        data: { isPublished: false },
+        data: pageStatusWrite("archived"),
       });
     }
 
@@ -358,7 +360,7 @@ async function upsertGalleryPage(
       parentSlug: GALLERY_PARENT_SLUG,
       title: presentation.pageTitle,
       metaDesc: presentation.metaDesc,
-      isPublished: true,
+      ...pageStatusWrite("published"),
       isNav: false,
       navLabel: null,
       sortOrder: presentation.sortOrder,
@@ -367,7 +369,7 @@ async function upsertGalleryPage(
       parentSlug: GALLERY_PARENT_SLUG,
       title: presentation.pageTitle,
       metaDesc: presentation.metaDesc,
-      isPublished: true,
+      ...pageStatusWrite("published"),
       isNav: false,
       navLabel: null,
       sortOrder: presentation.sortOrder,

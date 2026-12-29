@@ -42,7 +42,7 @@ export default async function TopLevelPage({ params }: PageProps) {
     slug: pageId,
   });
 
-  if (!page || !page.isPublished) notFound();
+  if (!page) notFound();
 
   return <SectionRenderer sections={page.sections} />;
 }

@@ -10,14 +10,11 @@
  */
 
 import { enrichSectionRecord } from "@/lib/cta-channels";
+import { isPublishedForStatus, visiblePageWhere } from "@/lib/page-visibility";
 import { prisma } from "@/lib/prisma";
 import { GraphQLScalarType, Kind } from "graphql";
-import type {
-  PageQueryArgs,
-  PagesQueryArgs,
-  SectionQueryArgs,
-  SectionsByTypeArgs,
-} from "@/types";
+import type { PageStatus } from "@prisma/client";
+import type { PageQueryArgs, PagesQueryArgs } from "@/types";
 
 // ── Custom Scalars ──
 
@@ -104,22 +101,30 @@ export const resolvers = {
   JSON: JSONScalar,
   DateTime: DateTimeScalar,
 
+  Page: {
+    /**
+     * Kept for existing queries. Derived from `status` so a draft or
+     * archived page never reports as published. Removed in T1.6.
+     */
+    isPublished: (page: { status: PageStatus }) =>
+      isPublishedForStatus(page.status),
+  },
+
   Query: {
     /**
      * Fetch a single page by slug, with optional parentSlug filter.
      * Includes all sections ordered by sort_order via the join table.
+     * Hidden pages (and children of hidden parents) resolve to null.
      */
     page: async (_parent: unknown, args: PageQueryArgs) => {
-      const where: { slug: string; parentSlug?: string | null } = {
-        slug: args.slug,
-      };
-
-      if (args.parentSlug !== undefined) {
-        where.parentSlug = args.parentSlug;
-      }
-
       const page = await prisma.page.findFirst({
-        where,
+        where: {
+          slug: args.slug,
+          ...(args.parentSlug !== undefined
+            ? { parentSlug: args.parentSlug }
+            : {}),
+          ...visiblePageWhere(),
+        },
         include: {
           pageSections: {
             orderBy: { sortOrder: "asc" },
@@ -133,21 +138,19 @@ export const resolvers = {
     },
 
     /**
-     * Fetch pages by parentSlug and/or isPublished filter.
+     * Fetch pages by optional parentSlug.
      * Used by GalleryGrid to fetch child pages.
+     * Never returns hidden pages, and never returns children of a hidden parent.
+     * The `isPublished` argument is ignored; visibility comes from `status`.
      */
     pages: async (_parent: unknown, args: PagesQueryArgs) => {
-      const where: { parentSlug?: string; isPublished?: boolean } = {};
-
-      if (args.parentSlug !== undefined) {
-        where.parentSlug = args.parentSlug;
-      }
-      if (args.isPublished !== undefined) {
-        where.isPublished = args.isPublished;
-      }
-
       const pages = await prisma.page.findMany({
-        where,
+        where: {
+          ...(args.parentSlug !== undefined
+            ? { parentSlug: args.parentSlug }
+            : {}),
+          ...visiblePageWhere(),
+        },
         orderBy: { sortOrder: "asc" },
         include: {
           pageSections: {
@@ -163,10 +166,11 @@ export const resolvers = {
     /**
      * Fetch all nav-visible pages for SiteHeader.
      * Returns only slug, navLabel, and sortOrder.
+     * Hidden pages are omitted.
      */
     navPages: async () => {
       return prisma.page.findMany({
-        where: { isNav: true },
+        where: { isNav: true, ...visiblePageWhere() },
         orderBy: { sortOrder: "asc" },
         select: {
           slug: true,
@@ -174,28 +178,6 @@ export const resolvers = {
           sortOrder: true,
         },
       });
-    },
-
-    /**
-     * Fetch a single section by its slug.
-     * Useful for direct section access (e.g., SiteFooter fetching CTA data).
-     */
-    section: async (_parent: unknown, args: SectionQueryArgs) => {
-      const section = await prisma.section.findUnique({
-        where: { slug: args.slug },
-      });
-      return section ? enrichSectionRecord(section) : null;
-    },
-
-    /**
-     * Fetch all sections of a given type.
-     * Useful for aggregation views (e.g., all testimonials).
-     */
-    sectionsByType: async (_parent: unknown, args: SectionsByTypeArgs) => {
-      const sections = await prisma.section.findMany({
-        where: { type: args.type },
-      });
-      return sections.map(enrichSectionRecord);
     },
   },
 };

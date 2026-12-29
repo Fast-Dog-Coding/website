@@ -26,7 +26,6 @@ export async function GalleryGrid({
 
   const { pages } = await gqlFetch<PagesQueryResponse>(PAGES_QUERY, {
     parentSlug: parent_slug,
-    isPublished: true,
   });
 
   const safePages = pages || [];
