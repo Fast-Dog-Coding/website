@@ -10,8 +10,10 @@
  */
 
 import { enrichSectionRecord } from "@/lib/cta-channels";
+import { PAGE_ORDER_BY } from "@/lib/page-order";
 import { visiblePageWhere } from "@/lib/page-visibility";
 import { prisma } from "@/lib/prisma";
+import { summarizeSectionData } from "@/lib/section-summary-keys";
 import { GraphQLScalarType, Kind } from "graphql";
 import type { PageQueryArgs, PagesQueryArgs } from "@/types";
 
@@ -94,6 +96,44 @@ function flattenPageSections(page: {
   };
 }
 
+/**
+ * Card-grid projection: keep page identity fields and filter each placed
+ * section's JSON through SECTION_SUMMARY_KEYS so bodies never ship.
+ */
+function toPageSummary(page: {
+  id: string;
+  slug: string;
+  parentSlug: string | null;
+  title: string;
+  sortOrder: number;
+  pageSections: Array<{
+    section: {
+      type: string;
+      data: unknown;
+    };
+  }>;
+}) {
+  return {
+    id: page.id,
+    slug: page.slug,
+    parentSlug: page.parentSlug,
+    title: page.title,
+    sortOrder: page.sortOrder,
+    sections: page.pageSections.map((ps) => {
+      const raw =
+        ps.section.data &&
+        typeof ps.section.data === "object" &&
+        !Array.isArray(ps.section.data)
+          ? (ps.section.data as Record<string, unknown>)
+          : {};
+      return {
+        type: ps.section.type,
+        data: summarizeSectionData(ps.section.type, raw),
+      };
+    }),
+  };
+}
+
 // ── Resolvers ──
 
 export const resolvers = {
@@ -141,7 +181,7 @@ export const resolvers = {
             : {}),
           ...visiblePageWhere(),
         },
-        orderBy: { sortOrder: "asc" },
+        orderBy: [...PAGE_ORDER_BY],
         include: {
           pageSections: {
             orderBy: { sortOrder: "asc" },
@@ -154,6 +194,42 @@ export const resolvers = {
     },
 
     /**
+     * Fetch visible child pages with summary-only section data.
+     * Same visibility rule as `pages`. Used by GalleryGrid and other card grids.
+     */
+    pagesSummary: async (_parent: unknown, args: PagesQueryArgs) => {
+      const pages = await prisma.page.findMany({
+        where: {
+          ...(args.parentSlug !== undefined
+            ? { parentSlug: args.parentSlug }
+            : {}),
+          ...visiblePageWhere(),
+        },
+        orderBy: [...PAGE_ORDER_BY],
+        select: {
+          id: true,
+          slug: true,
+          parentSlug: true,
+          title: true,
+          sortOrder: true,
+          pageSections: {
+            orderBy: { sortOrder: "asc" },
+            select: {
+              section: {
+                select: {
+                  type: true,
+                  data: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      return pages.map(toPageSummary);
+    },
+
+    /**
      * Fetch all nav-visible pages for SiteHeader.
      * Returns only slug, navLabel, and sortOrder.
      * Hidden pages are omitted.
@@ -161,7 +237,7 @@ export const resolvers = {
     navPages: async () => {
       return prisma.page.findMany({
         where: { isNav: true, ...visiblePageWhere() },
-        orderBy: { sortOrder: "asc" },
+        orderBy: [...PAGE_ORDER_BY],
         select: {
           slug: true,
           navLabel: true,

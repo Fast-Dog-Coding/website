@@ -7,9 +7,9 @@
  */
 
 import { gqlFetch } from "@/lib/gql/fetch";
-import { PAGES_QUERY } from "@/lib/gql/queries";
+import { PAGES_SUMMARY_QUERY } from "@/lib/gql/queries";
 import { Card } from "@/_components/ui/Card";
-import type { PagesQueryResponse, ExhibitData } from "@/types";
+import type { PagesSummaryQueryResponse, ExhibitData } from "@/types";
 
 interface GalleryData {
   parent_slug: string;
@@ -24,11 +24,14 @@ export async function GalleryGrid({
 }) {
   const { parent_slug, featured_limit } = data as unknown as GalleryData;
 
-  const { pages } = await gqlFetch<PagesQueryResponse>(PAGES_QUERY, {
-    parentSlug: parent_slug,
-  });
+  const { pagesSummary } = await gqlFetch<PagesSummaryQueryResponse>(
+    PAGES_SUMMARY_QUERY,
+    {
+      parentSlug: parent_slug,
+    },
+  );
 
-  const safePages = pages || [];
+  const safePages = pagesSummary || [];
   const displayPages = featured_limit
     ? safePages.slice(0, featured_limit)
     : safePages;

@@ -123,6 +123,27 @@ export interface PagesQueryResponse {
   pages: PageRecord[];
 }
 
+/** Placed section in a page summary (filtered JSON data) */
+export interface SectionSummaryRecord {
+  type: string;
+  data: Record<string, unknown>;
+}
+
+/** Page projection for card grids (pagesSummary) */
+export interface PageSummaryRecord {
+  id: string;
+  slug: string;
+  parentSlug: string | null;
+  title: string;
+  sortOrder: number;
+  sections: SectionSummaryRecord[];
+}
+
+/** Shape returned by the pagesSummary() GraphQL query */
+export interface PagesSummaryQueryResponse {
+  pagesSummary: PageSummaryRecord[];
+}
+
 /** Shape returned by the navPages() GraphQL query */
 export interface NavPagesQueryResponse {
   navPages: NavPageRecord[];

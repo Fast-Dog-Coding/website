@@ -55,6 +55,26 @@ export const PAGES_QUERY = `
   }
 `;
 
+/**
+ * Card-grid projection: visible children with SECTION_SUMMARY_KEYS-filtered
+ * section data. Never returns article or prose bodies.
+ */
+export const PAGES_SUMMARY_QUERY = `
+  query PagesSummary($parentSlug: String) {
+    pagesSummary(parentSlug: $parentSlug) {
+      id
+      slug
+      parentSlug
+      title
+      sortOrder
+      sections {
+        type
+        data
+      }
+    }
+  }
+`;
+
 /** Fetch all nav-visible pages for SiteHeader */
 export const NAV_PAGES_QUERY = `
   query NavPages {

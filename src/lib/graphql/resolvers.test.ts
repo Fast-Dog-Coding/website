@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PAGE_ORDER_BY } from "@/lib/page-order";
 import { visiblePageWhere } from "@/lib/page-visibility";
 import { resolvers } from "./resolvers";
 
@@ -177,7 +178,7 @@ describe("resolvers.Query.pages", () => {
         parentSlug: "gallery",
         ...visiblePageWhere(),
       },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [...PAGE_ORDER_BY],
       include: {
         pageSections: {
           orderBy: { sortOrder: "asc" },
@@ -215,6 +216,123 @@ describe("resolvers.Query.pages", () => {
   });
 });
 
+describe("resolvers.Query.pagesSummary", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    restoreVercelEnv();
+  });
+
+  afterEach(() => {
+    restoreVercelEnv();
+  });
+
+  it("returns visible pages with SECTION_SUMMARY_KEYS-filtered section data", async () => {
+    mockFindMany.mockResolvedValue([
+      {
+        id: "page-1",
+        slug: "homesalesone",
+        parentSlug: "gallery",
+        title: "HomesalesONE",
+        sortOrder: 10,
+        pageSections: [
+          {
+            section: {
+              type: "exhibit",
+              data: {
+                title: "HomesalesONE",
+                lede: "Marketplace rebuild.",
+                challenge: "Must not appear in summaries.",
+                tech_stack: ["Next.js"],
+              },
+            },
+          },
+          {
+            section: {
+              type: "prose",
+              data: { markdown: "# Full body must not appear" },
+            },
+          },
+          {
+            section: {
+              type: "hero",
+              data: { heading: "Unregistered type yields empty data" },
+            },
+          },
+        ],
+      },
+    ]);
+    process.env.VERCEL_ENV = "preview";
+
+    const result = await resolvers.Query.pagesSummary(null, {
+      parentSlug: "gallery",
+    });
+
+    expect(mockFindMany).toHaveBeenCalledWith({
+      where: {
+        parentSlug: "gallery",
+        ...visiblePageWhere(),
+      },
+      orderBy: [...PAGE_ORDER_BY],
+      select: {
+        id: true,
+        slug: true,
+        parentSlug: true,
+        title: true,
+        sortOrder: true,
+        pageSections: {
+          orderBy: { sortOrder: "asc" },
+          select: {
+            section: {
+              select: {
+                type: true,
+                data: true,
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(result).toEqual([
+      {
+        id: "page-1",
+        slug: "homesalesone",
+        parentSlug: "gallery",
+        title: "HomesalesONE",
+        sortOrder: 10,
+        sections: [
+          {
+            type: "exhibit",
+            data: {
+              title: "HomesalesONE",
+              lede: "Marketplace rebuild.",
+            },
+          },
+          { type: "prose", data: {} },
+          { type: "hero", data: {} },
+        ],
+      },
+    ]);
+    expect(JSON.stringify(result)).not.toContain("Must not appear");
+    expect(JSON.stringify(result)).not.toContain("Full body");
+  });
+
+  it("never asks Prisma for hidden summary pages", async () => {
+    mockFindMany.mockResolvedValue([]);
+    process.env.VERCEL_ENV = "production";
+
+    await resolvers.Query.pagesSummary(null, { parentSlug: "gallery" });
+
+    expect(mockFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          parentSlug: "gallery",
+          status: { in: ["published"] },
+        }),
+      }),
+    );
+  });
+});
+
 describe("resolvers.Query.navPages", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -235,7 +353,7 @@ describe("resolvers.Query.navPages", () => {
 
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { isNav: true, ...visiblePageWhere() },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [...PAGE_ORDER_BY],
       select: {
         slug: true,
         navLabel: true,
