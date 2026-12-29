@@ -1,10 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { visiblePageWhere } from "@/lib/page-visibility";
 import { resolvers } from "./resolvers";
 
 const mockFindFirst = vi.fn();
 const mockFindMany = vi.fn();
-const mockFindUnique = vi.fn();
-const mockSectionFindMany = vi.fn();
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -12,17 +11,22 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: (...args: unknown[]) => mockFindFirst(...args),
       findMany: (...args: unknown[]) => mockFindMany(...args),
     },
-    section: {
-      findUnique: (...args: unknown[]) => mockFindUnique(...args),
-      findMany: (...args: unknown[]) => mockSectionFindMany(...args),
-    },
   },
 }));
 
 const createdAt = new Date("2026-01-15T12:00:00.000Z");
 const updatedAt = new Date("2026-01-16T12:00:00.000Z");
+const originalVercelEnv = process.env.VERCEL_ENV;
 
-function buildPageWithSections() {
+function restoreVercelEnv() {
+  if (originalVercelEnv === undefined) {
+    delete process.env.VERCEL_ENV;
+  } else {
+    process.env.VERCEL_ENV = originalVercelEnv;
+  }
+}
+
+function buildPageWithSections(overrides: Record<string, unknown> = {}) {
   return {
     id: "page-1",
     slug: "home",
@@ -30,6 +34,7 @@ function buildPageWithSections() {
     title: "Home",
     metaDesc: null,
     isPublished: true,
+    status: "published",
     isNav: true,
     navLabel: "Home",
     sortOrder: 0,
@@ -61,12 +66,26 @@ function buildPageWithSections() {
         },
       },
     ],
+    ...overrides,
   };
 }
+
+describe("resolvers.Page.isPublished", () => {
+  it("derives isPublished from status", () => {
+    expect(resolvers.Page.isPublished({ status: "published" })).toBe(true);
+    expect(resolvers.Page.isPublished({ status: "draft" })).toBe(false);
+    expect(resolvers.Page.isPublished({ status: "archived" })).toBe(false);
+  });
+});
 
 describe("resolvers.Query.page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    restoreVercelEnv();
+  });
+
+  afterEach(() => {
+    restoreVercelEnv();
   });
 
   it("returns null when no page matches", async () => {
@@ -102,8 +121,9 @@ describe("resolvers.Query.page", () => {
     expect(result).not.toHaveProperty("pageSections");
   });
 
-  it("filters by parentSlug when provided", async () => {
+  it("filters by parentSlug and the shared visibility rule", async () => {
     mockFindFirst.mockResolvedValue(null);
+    process.env.VERCEL_ENV = "preview";
 
     await resolvers.Query.page(null, {
       slug: "child",
@@ -111,7 +131,11 @@ describe("resolvers.Query.page", () => {
     });
 
     expect(mockFindFirst).toHaveBeenCalledWith({
-      where: { slug: "child", parentSlug: "gallery" },
+      where: {
+        slug: "child",
+        parentSlug: "gallery",
+        ...visiblePageWhere(),
+      },
       include: {
         pageSections: {
           orderBy: { sortOrder: "asc" },
@@ -120,15 +144,38 @@ describe("resolvers.Query.page", () => {
       },
     });
   });
+
+  it("does not return a hidden page", async () => {
+    mockFindFirst.mockResolvedValue(null);
+    process.env.VERCEL_ENV = "production";
+
+    const result = await resolvers.Query.page(null, { slug: "draft-notes" });
+
+    expect(result).toBeNull();
+    expect(mockFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          slug: "draft-notes",
+          status: { in: ["published"] },
+        }),
+      }),
+    );
+  });
 });
 
 describe("resolvers.Query.pages", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    restoreVercelEnv();
   });
 
-  it("applies parentSlug and isPublished filters", async () => {
+  afterEach(() => {
+    restoreVercelEnv();
+  });
+
+  it("applies parentSlug and the shared visibility rule", async () => {
     mockFindMany.mockResolvedValue([buildPageWithSections()]);
+    process.env.VERCEL_ENV = "preview";
 
     await resolvers.Query.pages(null, {
       parentSlug: "gallery",
@@ -136,7 +183,10 @@ describe("resolvers.Query.pages", () => {
     });
 
     expect(mockFindMany).toHaveBeenCalledWith({
-      where: { parentSlug: "gallery", isPublished: true },
+      where: {
+        parentSlug: "gallery",
+        ...visiblePageWhere(),
+      },
       orderBy: { sortOrder: "asc" },
       include: {
         pageSections: {
@@ -145,23 +195,54 @@ describe("resolvers.Query.pages", () => {
         },
       },
     });
+    expect(mockFindMany.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        where: expect.not.objectContaining({ isPublished: true }),
+      }),
+    );
+  });
+
+  it("never asks Prisma for hidden pages", async () => {
+    mockFindMany.mockResolvedValue([]);
+    process.env.VERCEL_ENV = "production";
+
+    await resolvers.Query.pages(null, { parentSlug: "gallery" });
+
+    expect(mockFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          parentSlug: "gallery",
+          status: { in: ["published"] },
+          OR: [
+            { parentSlug: null },
+            { parent: { status: { in: ["published"] } } },
+          ],
+        }),
+      }),
+    );
   });
 });
 
 describe("resolvers.Query.navPages", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    restoreVercelEnv();
+  });
+
+  afterEach(() => {
+    restoreVercelEnv();
   });
 
   it("returns only nav-visible pages in sort order", async () => {
     mockFindMany.mockResolvedValue([
       { slug: "home", navLabel: "Home", sortOrder: 0 },
     ]);
+    process.env.VERCEL_ENV = "preview";
 
     const result = await resolvers.Query.navPages();
 
     expect(mockFindMany).toHaveBeenCalledWith({
-      where: { isNav: true },
+      where: { isNav: true, ...visiblePageWhere() },
       orderBy: { sortOrder: "asc" },
       select: {
         slug: true,
@@ -171,23 +252,21 @@ describe("resolvers.Query.navPages", () => {
     });
     expect(result).toEqual([{ slug: "home", navLabel: "Home", sortOrder: 0 }]);
   });
-});
 
-describe("resolvers.Query.section", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+  it("never asks Prisma for hidden nav pages", async () => {
+    mockFindMany.mockResolvedValue([]);
+    process.env.VERCEL_ENV = "production";
 
-  it("fetches a section by slug", async () => {
-    const section = { id: "section-1", slug: "footer-cta", type: "cta" };
-    mockFindUnique.mockResolvedValue(section);
+    await resolvers.Query.navPages();
 
-    const result = await resolvers.Query.section(null, { slug: "footer-cta" });
-
-    expect(mockFindUnique).toHaveBeenCalledWith({
-      where: { slug: "footer-cta" },
-    });
-    expect(result).toEqual(section);
+    expect(mockFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          isNav: true,
+          status: { in: ["published"] },
+        }),
+      }),
+    );
   });
 });
 

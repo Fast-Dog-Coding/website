@@ -1,23 +1,25 @@
 import type { MetadataRoute } from "next";
+import { isPageVisible, type PageStatus } from "@/lib/page-visibility";
 
 /**
  * Pages the public site will serve.
  *
- * Gallery grids, page routes, and this sitemap all key off `isPublished`.
- * Resume sync retires a stale exhibit by setting that flag to false and
- * leaving the row in place, so the URL drops out of the sitemap and 404s.
+ * Gallery grids, page routes, and this sitemap all key off `pages.status`
+ * through the shared visibility helper. Resume sync retires a stale exhibit
+ * by setting `status` to `archived` (and `isPublished` to false) and leaving
+ * the row in place, so the URL drops out of the sitemap and 404s.
  */
-export const publishedPageWhere = { isPublished: true } as const;
 
 export interface SitemapSourcePage {
   slug: string;
   parentSlug: string | null;
   updatedAt: Date;
-  isPublished: boolean;
+  status: PageStatus;
+  parent?: { status: PageStatus } | null;
 }
 
 /**
- * Sitemap entries for published pages only.
+ * Sitemap entries for pages visible in the current environment.
  * Home is the site origin. A gallery exhibit is `/{parentSlug}/{slug}`
  * (the same path GalleryGrid links to).
  */
@@ -28,7 +30,7 @@ export function publishedSitemapEntries(
   const entries: MetadataRoute.Sitemap = [];
 
   for (const page of pages) {
-    if (page.isPublished !== true) continue;
+    if (!isPageVisible(page)) continue;
 
     const path = page.parentSlug
       ? `/${page.parentSlug}/${page.slug}`

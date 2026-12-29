@@ -11,6 +11,12 @@ export const typeDefs = `#graphql
   scalar JSON
   scalar DateTime
 
+  enum PageStatus {
+    draft
+    published
+    archived
+  }
+
   type Page {
     id:          ID!
     slug:        String!
@@ -18,6 +24,7 @@ export const typeDefs = `#graphql
     title:       String!
     metaDesc:    String
     isPublished: Boolean!
+    status:      PageStatus!
     isNav:       Boolean!
     navLabel:    String
     sortOrder:   Int!
@@ -52,11 +59,5 @@ export const typeDefs = `#graphql
 
     """Fetch all nav-visible pages for SiteHeader"""
     navPages: [NavPage!]!
-
-    """Fetch a single section by slug"""
-    section(slug: String!): Section
-
-    """Fetch all sections of a given type"""
-    sectionsByType(type: String!): [Section!]!
   }
 `;

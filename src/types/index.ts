@@ -6,6 +6,10 @@
  * used by GraphQL resolvers, section components, and data fetching.
  */
 
+import type { PageStatus } from "@prisma/client";
+
+export type { PageStatus };
+
 // ── GraphQL Resolver Argument Types ──
 
 /** Arguments for Query.page */
@@ -17,17 +21,11 @@ export interface PageQueryArgs {
 /** Arguments for Query.pages */
 export interface PagesQueryArgs {
   parentSlug?: string;
+  /**
+   * Kept so existing queries still parse. Resolvers ignore this argument
+   * and always apply the shared visibility rule.
+   */
   isPublished?: boolean;
-}
-
-/** Arguments for Query.section */
-export interface SectionQueryArgs {
-  slug: string;
-}
-
-/** Arguments for Query.sectionsByType */
-export interface SectionsByTypeArgs {
-  type: string;
 }
 
 // ── Domain Types (mirror Prisma models) ──
@@ -40,6 +38,7 @@ export interface PageRecord {
   title: string;
   metaDesc: string | null;
   isPublished: boolean;
+  status: PageStatus;
   isNav: boolean;
   navLabel: string | null;
   sortOrder: number;
