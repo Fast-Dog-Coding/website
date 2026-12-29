@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { PAGE_ORDER_BY } from "@/lib/page-order";
 import { prisma } from "@/lib/prisma";
 import { visiblePageWhere } from "@/lib/page-visibility";
 import { publishedSitemapEntries } from "@/lib/sitemap-entries";
@@ -18,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const pages = await prisma.page.findMany({
     where: visiblePageWhere(),
+    orderBy: [...PAGE_ORDER_BY],
     select: {
       slug: true,
       parentSlug: true,
