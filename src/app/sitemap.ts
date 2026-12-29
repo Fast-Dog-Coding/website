@@ -3,6 +3,7 @@ import { PAGE_ORDER_BY } from "@/lib/page-order";
 import { prisma } from "@/lib/prisma";
 import { visiblePageWhere } from "@/lib/page-visibility";
 import { publishedSitemapEntries } from "@/lib/sitemap-entries";
+import { siteBaseUrl } from "@/lib/site-url";
 
 /**
  * Next caches sitemap handlers unless they opt into dynamic rendering.
@@ -14,9 +15,6 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://fastdogcoding.com";
-
   const pages = await prisma.page.findMany({
     where: visiblePageWhere(),
     orderBy: [...PAGE_ORDER_BY],
@@ -31,5 +29,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   });
 
-  return publishedSitemapEntries(pages, baseUrl);
+  return publishedSitemapEntries(pages, siteBaseUrl());
 }

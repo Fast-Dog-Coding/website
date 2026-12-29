@@ -7,6 +7,7 @@
 
 import { gqlFetch } from "@/lib/gql/fetch";
 import { PAGE_QUERY } from "@/lib/gql/queries";
+import { buildPageMetadata } from "@/lib/page-metadata";
 import { SectionRenderer } from "@/_components/SectionRenderer";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -22,10 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   if (!page) return {};
 
-  return {
-    title: page.title,
-    description: page.metaDesc,
-  };
+  return buildPageMetadata(page);
 }
 
 export default async function HomePage() {

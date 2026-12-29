@@ -10,6 +10,7 @@
 
 import { gqlFetch } from "@/lib/gql/fetch";
 import { PAGE_QUERY } from "@/lib/gql/queries";
+import { buildPageMetadata } from "@/lib/page-metadata";
 import { resolveChildPageRoute } from "@/lib/page-routing";
 import { SectionRenderer } from "@/_components/SectionRenderer";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -34,10 +35,7 @@ export async function generateMetadata({
 
   if (!page) return {};
 
-  return {
-    title: `${page.title} — Fast Dog Coding`,
-    description: page.metaDesc,
-  };
+  return buildPageMetadata(page);
 }
 
 export default async function ChildPage({ params }: ChildPageProps) {

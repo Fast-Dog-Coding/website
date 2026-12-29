@@ -6,8 +6,11 @@
  * parent-visibility rule for children.
  */
 
+import { canonicalPagePath } from "@/lib/page-path";
 import { isPageVisible, type PageStatus } from "@/lib/page-visibility";
 import { prisma } from "@/lib/prisma";
+
+export { canonicalPagePath };
 
 export type PageRouteDecision =
   | { kind: "render" }
@@ -19,24 +22,6 @@ interface RoutablePage {
   parentSlug: string | null;
   status: PageStatus;
   parent: { status: PageStatus } | null;
-}
-
-/**
- * Canonical public path for a page.
- * Home is `/`. A child is `/<parent-slug>/<slug>`. Any other top-level
- * page is `/<slug>`.
- */
-export function canonicalPagePath(page: {
-  slug: string;
-  parentSlug: string | null;
-}): string {
-  if (page.parentSlug) {
-    return `/${page.parentSlug}/${page.slug}`;
-  }
-  if (page.slug === "home") {
-    return "/";
-  }
-  return `/${page.slug}`;
 }
 
 async function loadPageBySlug(slug: string): Promise<RoutablePage | null> {

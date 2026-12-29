@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { canonicalPagePath } from "@/lib/page-path";
 import { isPageVisible, type PageStatus } from "@/lib/page-visibility";
 
 /**
@@ -19,9 +20,17 @@ export interface SitemapSourcePage {
 }
 
 /**
+ * Absolute sitemap URL for a canonical page path.
+ * Home (`/`) is the bare origin with no trailing slash.
+ */
+export function absoluteSitemapUrl(baseUrl: string, path: string): string {
+  return path === "/" ? baseUrl : `${baseUrl}${path}`;
+}
+
+/**
  * Sitemap entries for pages visible in the current environment.
- * Home is the site origin. A gallery exhibit is `/{parentSlug}/{slug}`
- * (the same path GalleryGrid links to).
+ * Paths match T1.9 canonical routes: `/` for home, `/<slug>`, or
+ * `/<parent>/<slug>` for gallery exhibits.
  */
 export function publishedSitemapEntries(
   pages: readonly SitemapSourcePage[],
@@ -32,16 +41,13 @@ export function publishedSitemapEntries(
   for (const page of pages) {
     if (!isPageVisible(page)) continue;
 
-    const path = page.parentSlug
-      ? `/${page.parentSlug}/${page.slug}`
-      : `/${page.slug}`;
-    const routeUrl = page.slug === "home" && !page.parentSlug ? "" : path;
+    const path = canonicalPagePath(page);
 
     entries.push({
-      url: `${baseUrl}${routeUrl}`,
+      url: absoluteSitemapUrl(baseUrl, path),
       lastModified: page.updatedAt,
       changeFrequency: "weekly",
-      priority: page.slug === "home" ? 1 : 0.8,
+      priority: page.slug === "home" && page.parentSlug == null ? 1 : 0.8,
     });
   }
 
