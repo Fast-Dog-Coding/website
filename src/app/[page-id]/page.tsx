@@ -3,12 +3,16 @@
  *
  * Handles all routes: /gallery, /services, /about, /contact, etc.
  * Source: TDS § 1 — "app/[page-id]/page.tsx"
+ *
+ * Visibility and canonical redirects run before any streamed output so a
+ * missing page can return HTTP 404 and a legacy child URL can return 308.
  */
 
 import { gqlFetch } from "@/lib/gql/fetch";
 import { PAGE_QUERY } from "@/lib/gql/queries";
+import { resolveTopLevelPageRoute } from "@/lib/page-routing";
 import { SectionRenderer } from "@/_components/SectionRenderer";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import type { PageQueryResponse } from "@/types";
 
@@ -37,6 +41,14 @@ export async function generateMetadata({
 
 export default async function TopLevelPage({ params }: PageProps) {
   const { "page-id": pageId } = await params;
+
+  const route = await resolveTopLevelPageRoute(pageId);
+  if (route.kind === "redirect") {
+    permanentRedirect(route.path);
+  }
+  if (route.kind === "notFound") {
+    notFound();
+  }
 
   const { page } = await gqlFetch<PageQueryResponse>(PAGE_QUERY, {
     slug: pageId,
