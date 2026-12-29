@@ -145,7 +145,7 @@ CREATE TABLE pages (
   parent_slug  VARCHAR(255) REFERENCES pages(slug) ON DELETE CASCADE,
   title        VARCHAR(500) NOT NULL,
   meta_desc    TEXT,
-  is_published BOOLEAN NOT NULL DEFAULT false,
+  status       VARCHAR(20) NOT NULL DEFAULT 'draft',
   is_nav       BOOLEAN NOT NULL DEFAULT false,   -- include in SiteHeader nav
   nav_label    VARCHAR(100),                     -- display text in nav (if is_nav)
   sort_order   INTEGER NOT NULL DEFAULT 0,
@@ -204,7 +204,7 @@ model Page {
   children    Page[]    @relation("PageChildren")
   title       String    @db.VarChar(500)
   metaDesc    String?   @map("meta_desc")
-  isPublished Boolean   @default(false)   @map("is_published")
+  status      PageStatus @default(draft)
   isNav       Boolean   @default(false)   @map("is_nav")
   navLabel    String?   @db.VarChar(100)  @map("nav_label")
   sortOrder   Int       @default(0)       @map("sort_order")
@@ -244,7 +244,7 @@ type Page {
   children:    [Page!]!
   title:       String!
   metaDesc:    String
-  isPublished: Boolean!
+  status:      PageStatus!
   isNav:       Boolean!
   navLabel:    String
   sortOrder:   Int!
@@ -274,7 +274,7 @@ type Query {
   page(slug: String!, parentSlug: String): Page
 
   # Fetch all child pages of a parent (e.g., all gallery projects)
-  pages(parentSlug: String, isPublished: Boolean): [Page!]!
+  pages(parentSlug: String): [Page!]!
 
   # Fetch all nav-visible pages for SiteHeader
   navPages: [NavPage!]!
@@ -315,11 +315,11 @@ type Mutation {
 | Resolver | DB Query | Auth Required |
 |---|---|---|
 | `Query.page` | `SELECT * FROM pages WHERE slug=$1 AND (parent_slug=$2 OR $2 IS NULL)` + `SELECT * FROM sections WHERE page_id=$id ORDER BY sort_order` | No |
-| `Query.pages` | `SELECT * FROM pages WHERE parent_slug=$1 AND is_published=true ORDER BY sort_order` | No |
+| `Query.pages` | `SELECT * FROM pages WHERE parent_slug=$1 AND status='published' ORDER BY sort_order` | No |
 | `Query.navPages` | `SELECT slug, nav_label, sort_order FROM pages WHERE is_nav=true ORDER BY sort_order` | No |
 | `Mutation.upsertSection` | `INSERT INTO sections ... ON CONFLICT (id) DO UPDATE SET data=$data, sort_order=$order, updated_at=now()` | Yes |
 | `Mutation.reorderSections` | Batch `UPDATE sections SET sort_order=$i WHERE id=$id` | Yes |
-| `Mutation.setPagePublished` | `UPDATE pages SET is_published=$1, updated_at=now() WHERE slug=$2` | Yes |
+| `Mutation.setPagePublished` | `UPDATE pages SET status=$1, updated_at=now() WHERE slug=$2` | Yes |
 
 ---
 

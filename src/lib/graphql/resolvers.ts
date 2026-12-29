@@ -10,10 +10,9 @@
  */
 
 import { enrichSectionRecord } from "@/lib/cta-channels";
-import { isPublishedForStatus, visiblePageWhere } from "@/lib/page-visibility";
+import { visiblePageWhere } from "@/lib/page-visibility";
 import { prisma } from "@/lib/prisma";
 import { GraphQLScalarType, Kind } from "graphql";
-import type { PageStatus } from "@prisma/client";
 import type { PageQueryArgs, PagesQueryArgs } from "@/types";
 
 // ── Custom Scalars ──
@@ -101,15 +100,6 @@ export const resolvers = {
   JSON: JSONScalar,
   DateTime: DateTimeScalar,
 
-  Page: {
-    /**
-     * Kept for existing queries. Derived from `status` so a draft or
-     * archived page never reports as published. Removed in T1.6.
-     */
-    isPublished: (page: { status: PageStatus }) =>
-      isPublishedForStatus(page.status),
-  },
-
   Query: {
     /**
      * Fetch a single page by slug, with optional parentSlug filter.
@@ -141,7 +131,7 @@ export const resolvers = {
      * Fetch pages by optional parentSlug.
      * Used by GalleryGrid to fetch child pages.
      * Never returns hidden pages, and never returns children of a hidden parent.
-     * The `isPublished` argument is ignored; visibility comes from `status`.
+     * Visibility comes from `status`.
      */
     pages: async (_parent: unknown, args: PagesQueryArgs) => {
       const pages = await prisma.page.findMany({

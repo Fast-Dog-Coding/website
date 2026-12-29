@@ -61,22 +61,3 @@ export function isPageVisible(page: PageVisibilityInput): boolean {
   }
   return statuses.includes(page.parent.status);
 }
-
-/**
- * `is_published` value that stays consistent with `status` for rollbacks.
- * `published` maps to true; `draft` and `archived` map to false.
- */
-export function isPublishedForStatus(status: PageStatus): boolean {
-  return status === "published";
-}
-
-/** Writer payload that sets `status` and a consistent `isPublished`. */
-export function pageStatusWrite(status: PageStatus): {
-  status: PageStatus;
-  isPublished: boolean;
-} {
-  return {
-    status,
-    isPublished: isPublishedForStatus(status),
-  };
-}

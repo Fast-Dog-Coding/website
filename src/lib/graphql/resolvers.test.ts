@@ -33,7 +33,6 @@ function buildPageWithSections(overrides: Record<string, unknown> = {}) {
     parentSlug: null,
     title: "Home",
     metaDesc: null,
-    isPublished: true,
     status: "published",
     isNav: true,
     navLabel: "Home",
@@ -69,14 +68,6 @@ function buildPageWithSections(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
-
-describe("resolvers.Page.isPublished", () => {
-  it("derives isPublished from status", () => {
-    expect(resolvers.Page.isPublished({ status: "published" })).toBe(true);
-    expect(resolvers.Page.isPublished({ status: "draft" })).toBe(false);
-    expect(resolvers.Page.isPublished({ status: "archived" })).toBe(false);
-  });
-});
 
 describe("resolvers.Query.page", () => {
   beforeEach(() => {
@@ -179,7 +170,6 @@ describe("resolvers.Query.pages", () => {
 
     await resolvers.Query.pages(null, {
       parentSlug: "gallery",
-      isPublished: true,
     });
 
     expect(mockFindMany).toHaveBeenCalledWith({
@@ -197,7 +187,9 @@ describe("resolvers.Query.pages", () => {
     });
     expect(mockFindMany.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
-        where: expect.not.objectContaining({ isPublished: true }),
+        where: expect.objectContaining({
+          status: { in: ["draft", "published"] },
+        }),
       }),
     );
   });

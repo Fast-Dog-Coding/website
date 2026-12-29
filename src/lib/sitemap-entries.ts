@@ -6,7 +6,7 @@ import { isPageVisible, type PageStatus } from "@/lib/page-visibility";
  *
  * Gallery grids, page routes, and this sitemap all key off `pages.status`
  * through the shared visibility helper. Resume sync retires a stale exhibit
- * by setting `status` to `archived` (and `isPublished` to false) and leaving
+ * by setting `status` to `archived` and leaving
  * the row in place, so the URL drops out of the sitemap and 404s.
  */
 
