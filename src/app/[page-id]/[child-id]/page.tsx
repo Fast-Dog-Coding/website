@@ -44,7 +44,7 @@ export default async function ChildPage({ params }: ChildPageProps) {
     parentSlug: pageId,
   });
 
-  if (!page || !page.isPublished) notFound();
+  if (!page) notFound();
 
   return <SectionRenderer sections={page.sections} />;
 }
