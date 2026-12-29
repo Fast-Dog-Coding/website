@@ -15,7 +15,6 @@ export const PAGE_QUERY = `
       parentSlug
       title
       metaDesc
-      isPublished
       status
       isNav
       navLabel

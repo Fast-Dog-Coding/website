@@ -21,11 +21,6 @@ export interface PageQueryArgs {
 /** Arguments for Query.pages */
 export interface PagesQueryArgs {
   parentSlug?: string;
-  /**
-   * Kept so existing queries still parse. Resolvers ignore this argument
-   * and always apply the shared visibility rule.
-   */
-  isPublished?: boolean;
 }
 
 // ── Domain Types (mirror Prisma models) ──
@@ -37,7 +32,6 @@ export interface PageRecord {
   parentSlug: string | null;
   title: string;
   metaDesc: string | null;
-  isPublished: boolean;
   status: PageStatus;
   isNav: boolean;
   navLabel: string | null;

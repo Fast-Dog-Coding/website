@@ -15,7 +15,6 @@ function createFakePrisma() {
   const deleted: string[] = [];
   const updates: Array<{
     id: string;
-    isPublished?: boolean;
     status?: string;
   }> = [];
 
@@ -94,7 +93,7 @@ function createFakePrisma() {
         data,
       }: {
         where: { id: string };
-        data: { isPublished?: boolean; status?: string };
+        data: { status?: string };
       }) => {
         const existing = [...pages.values()].find(
           (page) => page.id === where.id,
@@ -106,7 +105,6 @@ function createFakePrisma() {
         pages.set(String(existing.slug), next);
         updates.push({
           id: where.id,
-          isPublished: data.isPublished,
           status: data.status,
         });
         return next;
@@ -248,7 +246,6 @@ describe("syncResume", () => {
     expect(resumePage).toMatchObject({
       parentSlug: "gallery",
       sortOrder: 4,
-      isPublished: true,
       status: "published",
       isNav: false,
       title: "Resume Master — Fast Dog Coding",
@@ -318,7 +315,6 @@ describe("syncResume", () => {
       slug: "phoenix",
       parentSlug: "gallery",
       title: "Phoenix — Investment Lifecycle Management",
-      isPublished: true,
       status: "published",
       isNav: false,
     });
@@ -327,7 +323,6 @@ describe("syncResume", () => {
       slug: "hand-built",
       parentSlug: "gallery",
       title: "Hand built exhibit",
-      isPublished: true,
       status: "published",
       isNav: false,
     });
@@ -336,7 +331,6 @@ describe("syncResume", () => {
       slug: "edvisor",
       parentSlug: "gallery",
       title: "Edvisor — LMS Modernization",
-      isPublished: true,
       status: "published",
       isNav: true,
     });
@@ -377,7 +371,6 @@ describe("syncResume", () => {
       );
 
       expect(fake.pages.get("phoenix")).toMatchObject({
-        isPublished: false,
         status: "archived",
         slug: "phoenix",
         parentSlug: "gallery",
@@ -390,11 +383,9 @@ describe("syncResume", () => {
         true,
       );
       expect(fake.pages.get("hand-built")).toMatchObject({
-        isPublished: true,
         status: "published",
         title: "Hand built exhibit",
       });
-      expect(fake.pages.get("edvisor")?.isPublished).toBe(true);
       expect(fake.pages.get("edvisor")?.status).toBe("published");
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("refused to retire slug=edvisor"),
@@ -407,16 +398,15 @@ describe("syncResume", () => {
       });
       expect(fake.deleted).toEqual([]);
       expect(fake.updates).toEqual([
-        { id: "page-phoenix", isPublished: false, status: "archived" },
+        { id: "page-phoenix", status: "archived" },
       ]);
 
       info.mockClear();
       const again = await syncResume(fake.prisma, projection);
       expect(again.retired).toEqual([]);
-      expect(fake.pages.get("phoenix")?.isPublished).toBe(false);
       expect(fake.pages.get("phoenix")?.status).toBe("archived");
       expect(fake.updates).toEqual([
-        { id: "page-phoenix", isPublished: false, status: "archived" },
+        { id: "page-phoenix", status: "archived" },
       ]);
       expect(fake.deleted).toEqual([]);
       expect(info).not.toHaveBeenCalled();
@@ -433,7 +423,6 @@ describe("syncResume", () => {
       slug: "phoenix",
       parentSlug: "gallery",
       title: "Phoenix — Investment Lifecycle Management",
-      isPublished: true,
       status: "published",
       isNav: false,
     });
@@ -450,7 +439,6 @@ describe("syncResume", () => {
         "exhibit-homesalesone",
       ]);
       expect(result.retired.map((entry) => entry.slug)).toEqual(["phoenix"]);
-      expect(fake.pages.get("phoenix")?.isPublished).toBe(true);
       expect(fake.pages.get("phoenix")?.status).toBe("published");
       expect(fake.pages.has("resume-master")).toBe(false);
       expect(fake.pages.has("homesalesone")).toBe(false);
@@ -475,7 +463,6 @@ describe("syncResume", () => {
       slug: "phoenix",
       parentSlug: "gallery",
       title: "Phoenix — Investment Lifecycle Management",
-      isPublished: true,
       status: "published",
       isNav: false,
     });
@@ -483,7 +470,6 @@ describe("syncResume", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       await syncResume(fake.prisma, projection);
-      expect(fake.pages.get("phoenix")?.isPublished).toBe(false);
       expect(fake.pages.get("phoenix")?.status).toBe("archived");
 
       const returned = await syncResume(fake.prisma, {
@@ -494,7 +480,6 @@ describe("syncResume", () => {
       expect(returned.retired).toEqual([]);
       expect(returned.exhibits).toContain("exhibit-phoenix");
       expect(fake.pages.get("phoenix")).toMatchObject({
-        isPublished: true,
         status: "published",
         parentSlug: "gallery",
         title: "Phoenix — Investment Lifecycle Management",

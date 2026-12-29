@@ -89,7 +89,7 @@ sections       — standalone content atoms: type + JSONB data (+ optional slug 
 page_sections  — M:N join: which sections appear on which page, in what order, with what hint
 ```
 
-- **`pages`**: `slug`, `parent_slug` (self-FK), `title`, `meta_desc`, `is_published`, `is_nav`, `nav_label`, `sort_order`. No content columns.
+- **`pages`**: `slug`, `parent_slug` (self-FK), `title`, `meta_desc`, `status`, `is_nav`, `nav_label`, `sort_order`. No content columns.
 - **`sections`**: `type` (vocabulary term), `data` (JSONB), optional `slug` for addressable/reusable atoms.
 - **`page_sections`**: `sort_order`, optional `display_hint` (e.g. `compact` for inline testimonial quotes).
 
