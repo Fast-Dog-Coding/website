@@ -26,6 +26,7 @@ model Page {
   children     Page[]        @relation("PageChildren")
   title        String        @db.VarChar(500)
   metaDesc     String?       @map("meta_desc")
+  // Kept for rollback. Writers set this from `status` (`published` => true).
   isPublished  Boolean       @default(false)   @map("is_published")
   status       PageStatus    @default(draft)
   isNav        Boolean       @default(false)   @map("is_nav")
