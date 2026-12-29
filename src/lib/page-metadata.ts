@@ -44,16 +44,19 @@ export interface PageMetadataSource {
 }
 
 /**
- * Canonical path, Open Graph website fields, and a title that will not
- * double the root layout template suffix.
+ * Canonical path, Open Graph and Twitter fields, and a title that will
+ * not double the root layout template suffix.
  */
 export async function buildPageMetadata(
   page: PageMetadataSource,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  // A page-level `openGraph` replaces the parent's, including the
-  // site-wide image from app/opengraph-image.tsx, so carry it over.
-  const images = (await parent).openGraph?.images ?? [];
+  // A page-level `openGraph` or `twitter` object replaces the parent's,
+  // including the site-wide image from app/opengraph-image.tsx, so carry
+  // images (and the Twitter creator) over.
+  const parentMetadata = await parent;
+  const images = parentMetadata.openGraph?.images ?? [];
+  const twitterImages = parentMetadata.twitter?.images ?? images;
   const path = canonicalPagePath(page);
   const title = pageTitleForMetadata(page.title);
   const description = page.metaDesc ?? undefined;
@@ -72,6 +75,13 @@ export async function buildPageMetadata(
       title,
       description,
       images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: twitterImages,
+      creator: parentMetadata.twitter?.creator ?? "@fastdogcoding",
     },
   };
 }

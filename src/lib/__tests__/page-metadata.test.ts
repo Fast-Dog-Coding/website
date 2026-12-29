@@ -24,8 +24,12 @@ import { generateMetadata as childMetadata } from "@/app/[page-id]/[child-id]/pa
 import { pageTitleForMetadata, SITE_NAME } from "@/lib/page-metadata";
 
 const siteImage = { url: "https://www.fastdogcoding.com/opengraph-image" };
+const twitterImage = {
+  url: "https://www.fastdogcoding.com/opengraph-image?twitter",
+};
 const parent = Promise.resolve({
   openGraph: { images: [siteImage] },
+  twitter: { images: [twitterImage], creator: "@fastdogcoding" },
 }) as unknown as ResolvingMetadata;
 
 /** The document title Next renders for a child route segment. */
@@ -93,6 +97,13 @@ describe("route metadata", () => {
       siteName: SITE_NAME,
       images: [siteImage],
     });
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      title,
+      description: "Home description.",
+      images: [twitterImage],
+      creator: "@fastdogcoding",
+    });
   });
 
   it("sets top-level canonical and Open Graph without doubling the site name", async () => {
@@ -118,6 +129,12 @@ describe("route metadata", () => {
       title: "Showcases",
       description: "Gallery description.",
       images: [siteImage],
+    });
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "Showcases",
+      description: "Gallery description.",
+      images: [twitterImage],
     });
   });
 
@@ -147,6 +164,12 @@ describe("route metadata", () => {
       description: "Exhibit description.",
       images: [siteImage],
     });
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      title,
+      description: "Exhibit description.",
+      images: [twitterImage],
+    });
   });
 
   it("does not double a site-name suffix stored in the title", async () => {
@@ -163,6 +186,36 @@ describe("route metadata", () => {
 
     expect(documentTitle(metadata)).toBe("Resume Master | Fast Dog Coding");
     expect(metadata.openGraph).toMatchObject({ title: "Resume Master" });
+    expect(metadata.twitter).toMatchObject({
+      title: "Resume Master",
+      description: "Resume Master description.",
+    });
+  });
+
+  it("falls back to Open Graph images when the parent has no Twitter images", async () => {
+    mockGqlFetch.mockResolvedValue({
+      page: {
+        title: "About",
+        metaDesc: "About description.",
+        slug: "about",
+        parentSlug: null,
+      },
+    });
+
+    const metadata = await topLevelMetadata(
+      { params: Promise.resolve({ "page-id": "about" }) },
+      Promise.resolve({
+        openGraph: { images: [siteImage] },
+      }) as unknown as ResolvingMetadata,
+    );
+
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "About",
+      description: "About description.",
+      images: [siteImage],
+      creator: "@fastdogcoding",
+    });
   });
 
   it("returns no metadata for a missing page", async () => {
