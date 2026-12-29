@@ -5,7 +5,7 @@
  *   npm run revalidate -- https://fastdogcoding.com
  *
  * Origin: CLI argument, else REVALIDATE_SITE_URL, else NEXT_PUBLIC_SITE_URL,
- * else https://fastdogcoding.com.
+ * else https://www.fastdogcoding.com.
  */
 
 import "dotenv/config";

@@ -7,10 +7,13 @@
  * the template does not double the suffix.
  */
 
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { canonicalPagePath } from "@/lib/page-path";
 
 export const SITE_NAME = "Fast Dog Coding";
+
+/** The one document title template, applied by the root layout. */
+export const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
 
 const SITE_NAME_SUFFIXES = [
   ` — ${SITE_NAME}`,
@@ -44,7 +47,13 @@ export interface PageMetadataSource {
  * Canonical path, Open Graph website fields, and a title that will not
  * double the root layout template suffix.
  */
-export function buildPageMetadata(page: PageMetadataSource): Metadata {
+export async function buildPageMetadata(
+  page: PageMetadataSource,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  // A page-level `openGraph` replaces the parent's, including the
+  // site-wide image from app/opengraph-image.tsx, so carry it over.
+  const images = (await parent).openGraph?.images ?? [];
   const path = canonicalPagePath(page);
   const title = pageTitleForMetadata(page.title);
   const description = page.metaDesc ?? undefined;
@@ -62,6 +71,7 @@ export function buildPageMetadata(page: PageMetadataSource): Metadata {
       url: path,
       title,
       description,
+      images,
     },
   };
 }

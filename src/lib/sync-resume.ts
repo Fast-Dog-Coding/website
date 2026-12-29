@@ -29,6 +29,7 @@
  * - `dryRun` reads the same set and returns it, and writes nothing.
  */
 
+import { isDeepStrictEqual } from "node:util";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { PortfolioResume } from "@fastdogcoding/resume-master";
 import type { ExhibitData, TestimonialData } from "@/types";
@@ -98,10 +99,6 @@ const exhibitByProjectId = new Map(
 
 function toJson(value: ExhibitData | TestimonialData): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
-}
-
-function jsonEqual(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 interface GalleryPageFields {
@@ -488,7 +485,8 @@ async function upsertGalleryExhibit(
   const sectionUnchanged =
     existingSection != null &&
     existingSection.type === "exhibit" &&
-    jsonEqual(existingSection.data, desiredSectionData);
+    // Postgres JSONB reorders object keys, so compare structurally.
+    isDeepStrictEqual(existingSection.data, desiredSectionData);
   const placementsUnchanged =
     sectionId != null &&
     pageId != null &&

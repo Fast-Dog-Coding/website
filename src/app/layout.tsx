@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SiteHeader } from "@/_components/SiteHeader";
 import { SiteFooter } from "@/_components/SiteFooter";
-import { SITE_NAME } from "@/lib/page-metadata";
+import { SITE_NAME, TITLE_TEMPLATE } from "@/lib/page-metadata";
 import { siteBaseUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteBaseUrl()),
   title: {
     default: "Fast Dog Coding — Principal-Level Architecture",
-    template: `%s | ${SITE_NAME}`,
+    template: TITLE_TEMPLATE,
   },
   description:
     "Fast Dog Coding delivers principal-level software architecture and development for enterprise systems. Explore showcases of robust, scalable solutions built for impact.",

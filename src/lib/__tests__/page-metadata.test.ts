@@ -1,9 +1,45 @@
-import { describe, expect, it } from "vitest";
-import {
-  buildPageMetadata,
-  pageTitleForMetadata,
-  SITE_NAME,
-} from "@/lib/page-metadata";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Metadata, ResolvingMetadata } from "next";
+
+const mockGqlFetch = vi.fn();
+
+vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+vi.mock("@/lib/gql/fetch", () => ({
+  gqlFetch: (...args: unknown[]) => mockGqlFetch(...args),
+}));
+vi.mock("@/_components/SectionRenderer", () => ({
+  SectionRenderer: () => null,
+}));
+vi.mock("@/_components/SiteHeader", () => ({ SiteHeader: () => null }));
+vi.mock("@/_components/SiteFooter", () => ({ SiteFooter: () => null }));
+vi.mock("next/font/google", () => ({
+  Geist: () => ({ variable: "" }),
+  Geist_Mono: () => ({ variable: "" }),
+}));
+
+import { metadata as layoutMetadata } from "@/app/layout";
+import { generateMetadata as homeMetadata } from "@/app/page";
+import { generateMetadata as topLevelMetadata } from "@/app/[page-id]/page";
+import { generateMetadata as childMetadata } from "@/app/[page-id]/[child-id]/page";
+import { pageTitleForMetadata, SITE_NAME } from "@/lib/page-metadata";
+
+const siteImage = { url: "https://www.fastdogcoding.com/opengraph-image" };
+const parent = Promise.resolve({
+  openGraph: { images: [siteImage] },
+}) as unknown as ResolvingMetadata;
+
+/** The document title Next renders for a child route segment. */
+function documentTitle(metadata: Metadata): string {
+  const { template } = layoutMetadata.title as { template: string };
+  return template.replace("%s", String(metadata.title));
+}
+
+function childRoute(slug: string) {
+  return childMetadata(
+    { params: Promise.resolve({ "page-id": "gallery", "child-id": slug }) },
+    parent,
+  );
+}
 
 describe("pageTitleForMetadata", () => {
   it("leaves titles that do not end with the site name unchanged", () => {
@@ -28,57 +64,78 @@ describe("pageTitleForMetadata", () => {
   });
 });
 
-describe("buildPageMetadata", () => {
-  it("sets home canonical and Open Graph from the home page", () => {
-    const metadata = buildPageMetadata({
-      title: "Fast Dog Coding — Principal-Level Architecture",
-      metaDesc: "Home description.",
-      slug: "home",
-      parentSlug: null,
+describe("route metadata", () => {
+  beforeEach(() => {
+    mockGqlFetch.mockReset();
+  });
+
+  it("sets home canonical and Open Graph from the home page", async () => {
+    const title = "Fast Dog Coding — Principal-Level Architecture";
+    mockGqlFetch.mockResolvedValue({
+      page: {
+        title,
+        metaDesc: "Home description.",
+        slug: "home",
+        parentSlug: null,
+      },
     });
 
-    expect(metadata.title).toBe(
-      "Fast Dog Coding — Principal-Level Architecture",
-    );
+    const metadata = await homeMetadata({}, parent);
+
+    expect(metadata.title).toBe(title);
     expect(metadata.description).toBe("Home description.");
     expect(metadata.alternates).toEqual({ canonical: "/" });
     expect(metadata.openGraph).toMatchObject({
       type: "website",
       url: "/",
-      title: "Fast Dog Coding — Principal-Level Architecture",
+      title,
       description: "Home description.",
       siteName: SITE_NAME,
+      images: [siteImage],
     });
   });
 
-  it("sets top-level canonical and Open Graph without doubling the site name", () => {
-    const metadata = buildPageMetadata({
-      title: "Showcases",
-      metaDesc: "Gallery description.",
-      slug: "gallery",
-      parentSlug: null,
+  it("sets top-level canonical and Open Graph without doubling the site name", async () => {
+    mockGqlFetch.mockResolvedValue({
+      page: {
+        title: "Showcases",
+        metaDesc: "Gallery description.",
+        slug: "gallery",
+        parentSlug: null,
+      },
     });
 
-    expect(metadata.title).toBe("Showcases");
+    const metadata = await topLevelMetadata(
+      { params: Promise.resolve({ "page-id": "gallery" }) },
+      parent,
+    );
+
+    expect(documentTitle(metadata)).toBe("Showcases | Fast Dog Coding");
     expect(metadata.alternates).toEqual({ canonical: "/gallery" });
     expect(metadata.openGraph).toMatchObject({
       type: "website",
       url: "/gallery",
       title: "Showcases",
       description: "Gallery description.",
+      images: [siteImage],
     });
   });
 
-  it("sets child canonical and Open Graph and strips a stored site-name suffix", () => {
-    const metadata = buildPageMetadata({
-      title: "HomeSalesOne — Enterprise Home Sales Automation",
-      metaDesc: "Exhibit description.",
-      slug: "homesalesone",
-      parentSlug: "gallery",
+  it("sets child canonical and Open Graph without doubling the site name", async () => {
+    const title = "HomeSalesOne — Enterprise Home Sales Automation";
+    mockGqlFetch.mockResolvedValue({
+      page: {
+        title,
+        metaDesc: "Exhibit description.",
+        slug: "homesalesone",
+        parentSlug: "gallery",
+      },
     });
 
-    expect(metadata.title).toBe(
-      "HomeSalesOne — Enterprise Home Sales Automation",
+    const metadata = await childRoute("homesalesone");
+
+    expect(documentTitle(metadata)).toBe(
+      "HomeSalesOne — Enterprise Home Sales Automation | Fast Dog Coding",
     );
     expect(metadata.alternates).toEqual({
       canonical: "/gallery/homesalesone",
@@ -86,20 +143,30 @@ describe("buildPageMetadata", () => {
     expect(metadata.openGraph).toMatchObject({
       type: "website",
       url: "/gallery/homesalesone",
-      title: "HomeSalesOne — Enterprise Home Sales Automation",
+      title,
       description: "Exhibit description.",
+      images: [siteImage],
+    });
+  });
+
+  it("does not double a site-name suffix stored in the title", async () => {
+    mockGqlFetch.mockResolvedValue({
+      page: {
+        title: "Resume Master — Fast Dog Coding",
+        metaDesc: "Resume Master description.",
+        slug: "resume-master",
+        parentSlug: "gallery",
+      },
     });
 
-    const withSuffix = buildPageMetadata({
-      title: "Resume Master — Fast Dog Coding",
-      metaDesc: "Resume Master description.",
-      slug: "resume-master",
-      parentSlug: "gallery",
-    });
-    expect(withSuffix.title).toBe("Resume Master");
-    expect(withSuffix.openGraph).toMatchObject({
-      title: "Resume Master",
-      url: "/gallery/resume-master",
-    });
+    const metadata = await childRoute("resume-master");
+
+    expect(documentTitle(metadata)).toBe("Resume Master | Fast Dog Coding");
+    expect(metadata.openGraph).toMatchObject({ title: "Resume Master" });
+  });
+
+  it("returns no metadata for a missing page", async () => {
+    mockGqlFetch.mockResolvedValue({ page: null });
+    await expect(childRoute("missing")).resolves.toEqual({});
   });
 });

@@ -324,6 +324,13 @@ describe("syncResume", () => {
     const fake = createFakePrisma();
     await syncResume(fake.prisma, projection);
 
+    // Postgres JSONB returns object keys in its own order.
+    for (const section of fake.sections.values()) {
+      section.data = Object.fromEntries(
+        Object.entries(section.data as Record<string, unknown>).reverse(),
+      );
+    }
+
     fake.writes.length = 0;
     await syncResume(fake.prisma, projection);
 
