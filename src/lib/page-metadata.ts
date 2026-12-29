@@ -53,7 +53,7 @@ export async function buildPageMetadata(
 ): Promise<Metadata> {
   // A page-level `openGraph` or `twitter` object replaces the parent's,
   // including the site-wide image from app/opengraph-image.tsx, so carry
-  // images (and the Twitter creator) over.
+  // images and twitter:site over. The X handle lives only in the root layout.
   const parentMetadata = await parent;
   const images = parentMetadata.openGraph?.images ?? [];
   const twitterImages = parentMetadata.twitter?.images ?? images;
@@ -81,7 +81,9 @@ export async function buildPageMetadata(
       title,
       description,
       images: twitterImages,
-      creator: parentMetadata.twitter?.creator ?? "@fastdogcoding",
+      ...(parentMetadata.twitter?.site
+        ? { site: parentMetadata.twitter.site }
+        : {}),
     },
   };
 }

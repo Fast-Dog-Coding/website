@@ -29,7 +29,7 @@ const twitterImage = {
 };
 const parent = Promise.resolve({
   openGraph: { images: [siteImage] },
-  twitter: { images: [twitterImage], creator: "@fastdogcoding" },
+  twitter: { images: [twitterImage], site: "@FastDogCoding" },
 }) as unknown as ResolvingMetadata;
 
 /** The document title Next renders for a child route segment. */
@@ -102,8 +102,9 @@ describe("route metadata", () => {
       title,
       description: "Home description.",
       images: [twitterImage],
-      creator: "@fastdogcoding",
+      site: "@FastDogCoding",
     });
+    expect(metadata.twitter).not.toHaveProperty("creator");
   });
 
   it("sets top-level canonical and Open Graph without doubling the site name", async () => {
@@ -135,6 +136,7 @@ describe("route metadata", () => {
       title: "Showcases",
       description: "Gallery description.",
       images: [twitterImage],
+      site: "@FastDogCoding",
     });
   });
 
@@ -169,6 +171,7 @@ describe("route metadata", () => {
       title,
       description: "Exhibit description.",
       images: [twitterImage],
+      site: "@FastDogCoding",
     });
   });
 
@@ -214,8 +217,16 @@ describe("route metadata", () => {
       title: "About",
       description: "About description.",
       images: [siteImage],
-      creator: "@fastdogcoding",
     });
+    expect(metadata.twitter).not.toHaveProperty("creator");
+    expect(metadata.twitter?.site).toBeUndefined();
+  });
+
+  it("inherits twitter:site from the root layout metadata", async () => {
+    expect(layoutMetadata.twitter).toMatchObject({
+      site: "@FastDogCoding",
+    });
+    expect(layoutMetadata.twitter).not.toHaveProperty("creator");
   });
 
   it("returns no metadata for a missing page", async () => {

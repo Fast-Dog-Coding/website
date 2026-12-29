@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     title: "Fast Dog Coding — Principal-Level Architecture",
     description:
       "Fast Dog Coding delivers principal-level software architecture and development for enterprise systems.",
-    creator: "@fastdogcoding",
+    site: "@FastDogCoding",
   },
   robots: {
     index: true,
