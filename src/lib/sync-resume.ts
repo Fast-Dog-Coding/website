@@ -100,6 +100,84 @@ function toJson(value: ExhibitData | TestimonialData): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
+function jsonEqual(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+interface GalleryPageFields {
+  parentSlug: string;
+  title: string;
+  metaDesc: string;
+  status: "published";
+  isNav: false;
+  navLabel: null;
+  sortOrder: number;
+}
+
+interface DesiredPlacement {
+  sectionId: string;
+  sortOrder: number;
+  displayHint: string | null;
+}
+
+function galleryPageFields(
+  presentation: ExhibitPresentation,
+): GalleryPageFields {
+  return {
+    parentSlug: GALLERY_PARENT_SLUG,
+    title: presentation.pageTitle,
+    metaDesc: presentation.metaDesc,
+    status: "published",
+    isNav: false,
+    navLabel: null,
+    sortOrder: presentation.sortOrder,
+  };
+}
+
+function pageFieldsMatch(
+  existing: {
+    parentSlug: string | null;
+    title: string;
+    metaDesc: string | null;
+    status: string;
+    isNav: boolean;
+    navLabel: string | null;
+    sortOrder: number;
+  },
+  desired: GalleryPageFields,
+): boolean {
+  return (
+    existing.parentSlug === desired.parentSlug &&
+    existing.title === desired.title &&
+    existing.metaDesc === desired.metaDesc &&
+    existing.status === desired.status &&
+    existing.isNav === desired.isNav &&
+    existing.navLabel === desired.navLabel &&
+    existing.sortOrder === desired.sortOrder
+  );
+}
+
+function placementsMatch(
+  existing: readonly {
+    sectionId: string;
+    sortOrder: number;
+    displayHint: string | null;
+  }[],
+  desired: readonly DesiredPlacement[],
+): boolean {
+  if (desired.length === 0) return false;
+  const bySection = new Map(
+    existing.map((row) => [row.sectionId, row] as const),
+  );
+  for (const want of desired) {
+    const have = bySection.get(want.sectionId);
+    if (!have) return false;
+    if (have.sortOrder !== want.sortOrder) return false;
+    if (have.displayHint !== want.displayHint) return false;
+  }
+  return true;
+}
+
 async function requirePage(
   prisma: PrismaClient,
   slug: string,
@@ -300,29 +378,7 @@ export async function syncResume(
     }
 
     for (const exhibit of exhibits) {
-      const section = await upsertSection(
-        prisma,
-        "exhibit",
-        exhibit.presentation.exhibitSlug,
-        exhibit.data,
-      );
-      const page = await upsertGalleryPage(prisma, exhibit.presentation);
-      await ensurePlacement(prisma, page.id, section.id, 0, null);
-
-      let nextOrder = 1;
-      if (exhibit.presentation.testimonialSlug) {
-        const quoteId = await resolveTestimonialId(
-          prisma,
-          exhibit.presentation.testimonialSlug,
-          testimonialIds,
-        );
-        if (quoteId) {
-          await ensurePlacement(prisma, page.id, quoteId, nextOrder, "compact");
-          nextOrder += 1;
-        }
-      }
-
-      await ensurePlacement(prisma, page.id, cta.id, nextOrder, null);
+      await upsertGalleryExhibit(prisma, exhibit, testimonialIds, cta.id);
     }
   }
 
@@ -347,32 +403,128 @@ async function resolveTestimonialId(
   return existing?.id;
 }
 
-async function upsertGalleryPage(
+/**
+ * Upsert one gallery exhibit page, its exhibit section, and placements.
+ * When every field sync writes already matches the projection, write
+ * nothing so `pages.updated_at` (and sitemap lastmod) stay put.
+ */
+async function upsertGalleryExhibit(
   prisma: PrismaClient,
-  presentation: ExhibitPresentation,
-): Promise<{ id: string }> {
-  return prisma.page.upsert({
+  exhibit: { presentation: ExhibitPresentation; data: ExhibitData },
+  testimonialIds: Map<string, string>,
+  ctaId: string,
+): Promise<void> {
+  const { presentation, data } = exhibit;
+  const desiredPage = galleryPageFields(presentation);
+  const desiredSectionData = toJson(data);
+
+  const existingPage = await prisma.page.findUnique({
+    where: { slug: presentation.pageSlug },
+    select: {
+      id: true,
+      parentSlug: true,
+      title: true,
+      metaDesc: true,
+      status: true,
+      isNav: true,
+      navLabel: true,
+      sortOrder: true,
+    },
+  });
+
+  const existingSection = await prisma.section.findUnique({
+    where: { slug: presentation.exhibitSlug },
+    select: { id: true, type: true, data: true },
+  });
+
+  let sectionId = existingSection?.id;
+  let pageId = existingPage?.id;
+
+  const quoteId = presentation.testimonialSlug
+    ? await resolveTestimonialId(
+        prisma,
+        presentation.testimonialSlug,
+        testimonialIds,
+      )
+    : undefined;
+
+  const desiredPlacements: DesiredPlacement[] = [];
+  if (sectionId) {
+    desiredPlacements.push({
+      sectionId,
+      sortOrder: 0,
+      displayHint: null,
+    });
+    let nextOrder = 1;
+    if (quoteId) {
+      desiredPlacements.push({
+        sectionId: quoteId,
+        sortOrder: nextOrder,
+        displayHint: "compact",
+      });
+      nextOrder += 1;
+    }
+    desiredPlacements.push({
+      sectionId: ctaId,
+      sortOrder: nextOrder,
+      displayHint: null,
+    });
+  }
+
+  const existingPlacements =
+    pageId == null
+      ? []
+      : await prisma.pageSection.findMany({
+          where: { pageId },
+          select: {
+            sectionId: true,
+            sortOrder: true,
+            displayHint: true,
+          },
+        });
+
+  const pageUnchanged =
+    existingPage != null && pageFieldsMatch(existingPage, desiredPage);
+  const sectionUnchanged =
+    existingSection != null &&
+    existingSection.type === "exhibit" &&
+    jsonEqual(existingSection.data, desiredSectionData);
+  const placementsUnchanged =
+    sectionId != null &&
+    pageId != null &&
+    placementsMatch(existingPlacements, desiredPlacements);
+
+  if (pageUnchanged && sectionUnchanged && placementsUnchanged) {
+    return;
+  }
+
+  const section = await upsertSection(
+    prisma,
+    "exhibit",
+    presentation.exhibitSlug,
+    data,
+  );
+  sectionId = section.id;
+
+  const page = await prisma.page.upsert({
     where: { slug: presentation.pageSlug },
     create: {
       slug: presentation.pageSlug,
-      parentSlug: GALLERY_PARENT_SLUG,
-      title: presentation.pageTitle,
-      metaDesc: presentation.metaDesc,
-      status: "published",
-      isNav: false,
-      navLabel: null,
-      sortOrder: presentation.sortOrder,
+      ...desiredPage,
     },
-    update: {
-      parentSlug: GALLERY_PARENT_SLUG,
-      title: presentation.pageTitle,
-      metaDesc: presentation.metaDesc,
-      status: "published",
-      isNav: false,
-      navLabel: null,
-      sortOrder: presentation.sortOrder,
-    },
+    update: desiredPage,
   });
+  pageId = page.id;
+
+  await ensurePlacement(prisma, pageId, sectionId, 0, null);
+
+  let nextOrder = 1;
+  if (quoteId) {
+    await ensurePlacement(prisma, pageId, quoteId, nextOrder, "compact");
+    nextOrder += 1;
+  }
+
+  await ensurePlacement(prisma, pageId, ctaId, nextOrder, null);
 }
 
 function unique(values: string[]): string[] {
