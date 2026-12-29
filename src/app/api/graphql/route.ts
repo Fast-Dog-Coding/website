@@ -15,6 +15,7 @@
  */
 
 import { ApolloServer } from "@apollo/server";
+import { ApolloServerPluginLandingPageLocalDefault } from "@apollo/server/plugin/landingPage/default";
 import { startServerAndCreateNextHandler } from "@as-integrations/next";
 import { NextRequest } from "next/server";
 import { typeDefs } from "@/lib/graphql/schema";
@@ -30,8 +31,18 @@ function getHandler(): GraphqlHandler {
     const server = new ApolloServer({
       typeDefs,
       resolvers,
-      // Enabled whenever this HTTP route is enabled (non-production).
+      // Introspection and the playground are enabled whenever this route is.
+      // Apollo would otherwise disable both under NODE_ENV=production, which
+      // includes Vercel Preview.
       introspection: true,
+      plugins: [
+        ApolloServerPluginLandingPageLocalDefault({
+          embed: true,
+          // Sandbox requests need the Vercel Authentication cookie that
+          // protects Preview deployments.
+          includeCookies: true,
+        }),
+      ],
       formatError: (formattedError) => {
         // Log the full error server-side for debugging
         console.error("[GraphQL Error]", formattedError);
