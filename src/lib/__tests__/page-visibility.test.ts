@@ -1,14 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   isPageVisible,
-  isPublishedForStatus,
-  pageStatusWrite,
   visiblePageStatuses,
   visiblePageWhere,
-  type PageStatus,
 } from "@/lib/page-visibility";
-
-const STATUSES: PageStatus[] = ["draft", "published", "archived"];
 
 const originalVercelEnv = process.env.VERCEL_ENV;
 
@@ -164,15 +159,5 @@ describe("visiblePageWhere", () => {
     expect(visiblePageStatuses()).toEqual(["draft", "published"]);
     setVercelEnv("production");
     expect(visiblePageStatuses()).toEqual(["published"]);
-  });
-});
-
-describe("writer consistency", () => {
-  it.each(STATUSES)("maps %s to a consistent isPublished flag", (status) => {
-    expect(pageStatusWrite(status)).toEqual({
-      status,
-      isPublished: status === "published",
-    });
-    expect(isPublishedForStatus(status)).toBe(status === "published");
   });
 });

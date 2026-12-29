@@ -23,7 +23,6 @@ export const typeDefs = `#graphql
     parentSlug:  String
     title:       String!
     metaDesc:    String
-    isPublished: Boolean!
     status:      PageStatus!
     isNav:       Boolean!
     navLabel:    String
@@ -55,7 +54,7 @@ export const typeDefs = `#graphql
     page(slug: String!, parentSlug: String): Page
 
     """Fetch all child pages of a parent (e.g., all gallery projects)"""
-    pages(parentSlug: String, isPublished: Boolean): [Page!]!
+    pages(parentSlug: String): [Page!]!
 
     """Fetch all nav-visible pages for SiteHeader"""
     navPages: [NavPage!]!
