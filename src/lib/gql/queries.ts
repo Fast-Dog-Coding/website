@@ -33,28 +33,6 @@ export const PAGE_QUERY = `
   }
 `;
 
-/** Fetch child pages of a parent (e.g., gallery projects) */
-export const PAGES_QUERY = `
-  query Pages($parentSlug: String) {
-    pages(parentSlug: $parentSlug) {
-      id
-      slug
-      parentSlug
-      title
-      metaDesc
-      sortOrder
-      sections {
-        id
-        slug
-        type
-        sortOrder
-        displayHint
-        data
-      }
-    }
-  }
-`;
-
 /**
  * Card-grid projection: visible children with SECTION_SUMMARY_KEYS-filtered
  * section data. Never returns article or prose bodies.
@@ -62,11 +40,9 @@ export const PAGES_QUERY = `
 export const PAGES_SUMMARY_QUERY = `
   query PagesSummary($parentSlug: String) {
     pagesSummary(parentSlug: $parentSlug) {
-      id
       slug
       parentSlug
       title
-      sortOrder
       sections {
         type
         data

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PAGE_ORDER_BY } from "@/lib/page-order";
+import { buildSchema, parse, validate } from "graphql";
+import { PAGES_SUMMARY_QUERY } from "@/lib/gql/queries";
 import { visiblePageWhere } from "@/lib/page-visibility";
 import { resolvers } from "./resolvers";
+import { typeDefs } from "./schema";
 
 const mockFindFirst = vi.fn();
 const mockFindMany = vi.fn();
@@ -178,7 +180,7 @@ describe("resolvers.Query.pages", () => {
         parentSlug: "gallery",
         ...visiblePageWhere(),
       },
-      orderBy: [...PAGE_ORDER_BY],
+      orderBy: [{ sortOrder: "asc" }, { slug: "asc" }],
       include: {
         pageSections: {
           orderBy: { sortOrder: "asc" },
@@ -229,11 +231,9 @@ describe("resolvers.Query.pagesSummary", () => {
   it("returns visible pages with SECTION_SUMMARY_KEYS-filtered section data", async () => {
     mockFindMany.mockResolvedValue([
       {
-        id: "page-1",
         slug: "homesalesone",
         parentSlug: "gallery",
         title: "HomesalesONE",
-        sortOrder: 10,
         pageSections: [
           {
             section: {
@@ -250,6 +250,15 @@ describe("resolvers.Query.pagesSummary", () => {
             section: {
               type: "prose",
               data: { markdown: "# Full body must not appear" },
+            },
+          },
+          {
+            section: {
+              type: "article",
+              data: {
+                title: "Shipping SDUI",
+                body: "Article body must stay out",
+              },
             },
           },
           {
@@ -272,13 +281,11 @@ describe("resolvers.Query.pagesSummary", () => {
         parentSlug: "gallery",
         ...visiblePageWhere(),
       },
-      orderBy: [...PAGE_ORDER_BY],
+      orderBy: [{ sortOrder: "asc" }, { slug: "asc" }],
       select: {
-        id: true,
         slug: true,
         parentSlug: true,
         title: true,
-        sortOrder: true,
         pageSections: {
           orderBy: { sortOrder: "asc" },
           select: {
@@ -294,11 +301,9 @@ describe("resolvers.Query.pagesSummary", () => {
     });
     expect(result).toEqual([
       {
-        id: "page-1",
         slug: "homesalesone",
         parentSlug: "gallery",
         title: "HomesalesONE",
-        sortOrder: 10,
         sections: [
           {
             type: "exhibit",
@@ -308,12 +313,20 @@ describe("resolvers.Query.pagesSummary", () => {
             },
           },
           { type: "prose", data: {} },
+          { type: "article", data: { title: "Shipping SDUI" } },
           { type: "hero", data: {} },
         ],
       },
     ]);
     expect(JSON.stringify(result)).not.toContain("Must not appear");
     expect(JSON.stringify(result)).not.toContain("Full body");
+    expect(JSON.stringify(result)).not.toContain("Article body");
+  });
+
+  it("accepts PAGES_SUMMARY_QUERY against the schema", () => {
+    expect(validate(buildSchema(typeDefs), parse(PAGES_SUMMARY_QUERY))).toEqual(
+      [],
+    );
   });
 
   it("never asks Prisma for hidden summary pages", async () => {
@@ -353,7 +366,7 @@ describe("resolvers.Query.navPages", () => {
 
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { isNav: true, ...visiblePageWhere() },
-      orderBy: [...PAGE_ORDER_BY],
+      orderBy: [{ sortOrder: "asc" }, { slug: "asc" }],
       select: {
         slug: true,
         navLabel: true,

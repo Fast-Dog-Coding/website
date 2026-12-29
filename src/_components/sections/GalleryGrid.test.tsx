@@ -18,11 +18,9 @@ describe("GalleryGrid", () => {
     mockGqlFetch.mockResolvedValue({
       pagesSummary: [
         {
-          id: "page-1",
           slug: "homesalesone",
           parentSlug: "gallery",
           title: "HomesalesONE page title",
-          sortOrder: 10,
           sections: [
             {
               type: "exhibit",
@@ -38,11 +36,9 @@ describe("GalleryGrid", () => {
           ],
         },
         {
-          id: "page-2",
           slug: "phoenix",
           parentSlug: "gallery",
           title: "Phoenix",
-          sortOrder: 20,
           sections: [
             {
               type: "exhibit",
@@ -82,11 +78,9 @@ describe("GalleryGrid", () => {
     mockGqlFetch.mockResolvedValue({
       pagesSummary: [
         {
-          id: "page-3",
           slug: "lita",
           parentSlug: "gallery",
           title: "LITA page",
-          sortOrder: 30,
           sections: [{ type: "exhibit", data: { lede: "Only a lede." } }],
         },
       ],
@@ -117,19 +111,15 @@ describe("GalleryGrid", () => {
     mockGqlFetch.mockResolvedValue({
       pagesSummary: [
         {
-          id: "a",
           slug: "a",
           parentSlug: "gallery",
           title: "A",
-          sortOrder: 10,
           sections: [{ type: "exhibit", data: { title: "A" } }],
         },
         {
-          id: "b",
           slug: "b",
           parentSlug: "gallery",
           title: "B",
-          sortOrder: 20,
           sections: [{ type: "exhibit", data: { title: "B" } }],
         },
       ],

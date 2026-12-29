@@ -101,11 +101,9 @@ function flattenPageSections(page: {
  * section's JSON through SECTION_SUMMARY_KEYS so bodies never ship.
  */
 function toPageSummary(page: {
-  id: string;
   slug: string;
   parentSlug: string | null;
   title: string;
-  sortOrder: number;
   pageSections: Array<{
     section: {
       type: string;
@@ -114,21 +112,13 @@ function toPageSummary(page: {
   }>;
 }) {
   return {
-    id: page.id,
     slug: page.slug,
     parentSlug: page.parentSlug,
     title: page.title,
-    sortOrder: page.sortOrder,
     sections: page.pageSections.map((ps) => {
-      const raw =
-        ps.section.data &&
-        typeof ps.section.data === "object" &&
-        !Array.isArray(ps.section.data)
-          ? (ps.section.data as Record<string, unknown>)
-          : {};
       return {
         type: ps.section.type,
-        data: summarizeSectionData(ps.section.type, raw),
+        data: summarizeSectionData(ps.section.type, ps.section.data),
       };
     }),
   };
@@ -169,7 +159,6 @@ export const resolvers = {
 
     /**
      * Fetch pages by optional parentSlug.
-     * Used by GalleryGrid to fetch child pages.
      * Never returns hidden pages, and never returns children of a hidden parent.
      * Visibility comes from `status`.
      */
@@ -207,11 +196,9 @@ export const resolvers = {
         },
         orderBy: [...PAGE_ORDER_BY],
         select: {
-          id: true,
           slug: true,
           parentSlug: true,
           title: true,
-          sortOrder: true,
           pageSections: {
             orderBy: { sortOrder: "asc" },
             select: {

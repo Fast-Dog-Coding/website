@@ -51,11 +51,9 @@ export const typeDefs = `#graphql
 
   """Card-grid projection: page fields plus section data filtered by SECTION_SUMMARY_KEYS"""
   type PageSummary {
-    id:         ID!
     slug:       String!
     parentSlug: String
     title:      String!
-    sortOrder:  Int!
     sections:   [SectionSummary!]!
   }
 

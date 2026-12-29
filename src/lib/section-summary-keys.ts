@@ -12,25 +12,28 @@ export const SECTION_SUMMARY_KEYS = {
   prose: [],
 } as const satisfies Record<string, readonly string[]>;
 
-export type SectionSummaryType = keyof typeof SECTION_SUMMARY_KEYS;
-
 /**
  * Pick only the summary-allowed keys for a section type.
- * Unknown types and types with an empty allow-list yield `{}`.
+ * Unknown types, empty allow-lists, and non-object data yield `{}`.
  */
 export function summarizeSectionData(
   type: string,
-  data: Record<string, unknown>,
+  data: unknown,
 ): Record<string, unknown> {
-  const keys = SECTION_SUMMARY_KEYS[type as SectionSummaryType];
-  if (!keys || keys.length === 0) {
+  if (!Object.hasOwn(SECTION_SUMMARY_KEYS, type)) {
+    return {};
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
     return {};
   }
 
+  const keys: readonly string[] =
+    SECTION_SUMMARY_KEYS[type as keyof typeof SECTION_SUMMARY_KEYS];
+  const source = data as Record<string, unknown>;
   const summary: Record<string, unknown> = {};
   for (const key of keys) {
-    if (Object.hasOwn(data, key)) {
-      summary[key] = data[key];
+    if (Object.hasOwn(source, key)) {
+      summary[key] = source[key];
     }
   }
   return summary;

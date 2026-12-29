@@ -49,11 +49,12 @@ export async function GalleryGrid({
             const exhibitSection = page.sections?.find(
               (s) => s.type === "exhibit",
             );
-            const exhibitData = (exhibitSection?.data ??
-              {}) as unknown as ExhibitData;
+            const exhibitData = (exhibitSection?.data ?? {}) as Partial<
+              Pick<ExhibitData, "title" | "lede">
+            >;
 
             return (
-              <Card key={page.id} href={`/${parent_slug}/${page.slug}`}>
+              <Card key={page.slug} href={`/${parent_slug}/${page.slug}`}>
                 <div className="flex flex-col gap-4">
                   <h3 className="text-2xl font-semibold text-primary">
                     {exhibitData.title || page.title}

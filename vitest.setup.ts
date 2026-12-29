@@ -10,7 +10,7 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("@/lib/gql/fetch", () => ({
-  gqlFetch: vi.fn().mockResolvedValue({ pages: [] }),
+  gqlFetch: vi.fn().mockResolvedValue({ pagesSummary: [] }),
 }));
 
 vi.mock("next/link", () => ({

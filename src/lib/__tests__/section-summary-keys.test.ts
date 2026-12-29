@@ -75,6 +75,18 @@ describe("summarizeSectionData", () => {
     ).toEqual({});
   });
 
+  it("treats Object prototype names as unregistered types", () => {
+    for (const type of ["toString", "constructor", "__proto__"]) {
+      expect(summarizeSectionData(type, { title: "Nope" })).toEqual({});
+    }
+  });
+
+  it("returns an empty object when data is not an object", () => {
+    for (const data of [null, "body text", ["title"], 42]) {
+      expect(summarizeSectionData("exhibit", data)).toEqual({});
+    }
+  });
+
   it("omits allowed keys that are absent from the source data", () => {
     expect(
       summarizeSectionData("exhibit", {

@@ -118,11 +118,6 @@ export interface PageQueryResponse {
   page: PageRecord | null;
 }
 
-/** Shape returned by the pages() GraphQL query */
-export interface PagesQueryResponse {
-  pages: PageRecord[];
-}
-
 /** Placed section in a page summary (filtered JSON data) */
 export interface SectionSummaryRecord {
   type: string;
@@ -131,11 +126,9 @@ export interface SectionSummaryRecord {
 
 /** Page projection for card grids (pagesSummary) */
 export interface PageSummaryRecord {
-  id: string;
   slug: string;
   parentSlug: string | null;
   title: string;
-  sortOrder: number;
   sections: SectionSummaryRecord[];
 }
 
