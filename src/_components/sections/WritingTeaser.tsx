@@ -64,9 +64,9 @@ export async function WritingTeaser({
         <p className="mt-8">
           <Link
             href={`/${parentSlug}`}
-            className="text-accent underline transition-colors duration-150 hover:text-accent-hover"
+            className="text-sm font-medium text-accent underline-offset-4 transition-colors duration-150 hover:text-accent-hover hover:underline"
           >
-            Read all Field Notes here.
+            View all Field Notes
           </Link>
         </p>
       </div>

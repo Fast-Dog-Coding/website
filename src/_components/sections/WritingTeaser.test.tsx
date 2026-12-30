@@ -71,7 +71,7 @@ describe("WritingTeaser", () => {
       screen.getByRole("link", { name: /Shipping SDUI/i }),
     ).toHaveAttribute("href", "/writing/shipping-sdui");
     expect(
-      screen.getByRole("link", { name: "Read all Field Notes here." }),
+      screen.getByRole("link", { name: "View all Field Notes" }),
     ).toHaveAttribute("href", "/writing");
   });
 
