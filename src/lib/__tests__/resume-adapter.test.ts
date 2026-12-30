@@ -408,6 +408,6 @@ describe("resolveSiteUrl", () => {
     delete process.env.REVALIDATE_SITE_URL;
     expect(resolveSiteUrl()).toBe("https://public.example");
     delete process.env.NEXT_PUBLIC_SITE_URL;
-    expect(resolveSiteUrl()).toBe("https://fastdogcoding.com");
+    expect(resolveSiteUrl()).toBe("https://www.fastdogcoding.com");
   });
 });

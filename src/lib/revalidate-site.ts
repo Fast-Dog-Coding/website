@@ -3,9 +3,7 @@
  * Standalone via `npm run revalidate`, and after `npm run sync:db`.
  */
 
-function stripTrailingSlashes(value: string): string {
-  return value.trim().replace(/\/+$/, "");
-}
+import { DEFAULT_SITE_URL, stripTrailingSlashes } from "@/lib/site-url";
 
 function firstNonEmpty(
   ...values: Array<string | undefined>
@@ -26,7 +24,7 @@ export function resolveSiteUrl(override?: string): string {
     process.env.REVALIDATE_SITE_URL,
     process.env.NEXT_PUBLIC_SITE_URL,
   );
-  return stripTrailingSlashes(chosen ?? "https://fastdogcoding.com");
+  return stripTrailingSlashes(chosen ?? DEFAULT_SITE_URL);
 }
 
 function redact(message: string, secret: string | undefined): string {

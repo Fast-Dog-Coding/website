@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   isPageVisible,
+  isProductionDeployment,
   visiblePageStatuses,
   visiblePageWhere,
 } from "@/lib/page-visibility";
@@ -22,6 +23,18 @@ function setVercelEnv(value: string | undefined) {
     process.env.VERCEL_ENV = value;
   }
 }
+
+describe("isProductionDeployment", () => {
+  it.each([
+    ["production", true],
+    ["preview", false],
+    ["development", false],
+    [undefined, false],
+  ] as const)("when VERCEL_ENV is %s returns %s", (env, expected) => {
+    setVercelEnv(env);
+    expect(isProductionDeployment()).toBe(expected);
+  });
+});
 
 describe("visiblePageStatuses", () => {
   it.each([

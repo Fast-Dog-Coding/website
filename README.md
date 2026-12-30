@@ -17,6 +17,10 @@ Most portfolio sites are static brochures. This one works like a browser:
 
 Add a new page by seeding the database. Add a new section _type_ by creating one component and one map entry. Swap the database and you could run a different site from the same codebase.
 
+### Page `sortOrder` convention
+
+Sibling pages (same `parent_slug`) order by `sort_order` ascending, then `slug` ascending. Prefer sparse increments (10, 20, 30, …) so a new sibling can land between existing ones without renumbering. Ties break by `slug`. Resume sync writes gallery exhibit `sortOrder` from `EXHIBIT_CATALOG`. Article lists (Track 2) sort by `published_at` instead. The helper `findSortOrderTies` in `src/lib/page-order.ts` reports sibling ties for developers; it is not called on every request.
+
 ## Tech stack
 
 | Layer     | Choice                                   |
@@ -106,12 +110,12 @@ An existing database that already has the current tables must be baselined once 
 
 Required Vercel environment variables:
 
-| Variable                | Purpose                                      |
-| ----------------------- | -------------------------------------------- |
-| `DATABASE_URL`          | PostgreSQL (Neon pooled URL)                 |
-| `DATABASE_URL_UNPOOLED` | Direct URL for `migrate deploy` during build |
-| `REVALIDATION_SECRET`   | Bearer token for on-demand revalidation      |
-| `NEXT_PUBLIC_SITE_URL`  | Canonical URL (`https://fastdogcoding.com`)  |
+| Variable                | Purpose                                         |
+| ----------------------- | ----------------------------------------------- |
+| `DATABASE_URL`          | PostgreSQL (Neon pooled URL)                    |
+| `DATABASE_URL_UNPOOLED` | Direct URL for `migrate deploy` during build    |
+| `REVALIDATION_SECRET`   | Bearer token for on-demand revalidation         |
+| `NEXT_PUBLIC_SITE_URL`  | Canonical URL (`https://www.fastdogcoding.com`) |
 
 ## Forking
 

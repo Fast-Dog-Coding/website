@@ -23,11 +23,19 @@ export interface PageVisibilityInput {
 }
 
 /**
+ * Whether this process is a Vercel Production deployment.
+ * Reads `VERCEL_ENV` at call time. Unset and any other value are non-production.
+ */
+export function isProductionDeployment(): boolean {
+  return process.env.VERCEL_ENV === "production";
+}
+
+/**
  * Statuses the current environment may serve.
  * Reads `VERCEL_ENV` at call time.
  */
 export function visiblePageStatuses(): PageStatus[] {
-  return process.env.VERCEL_ENV === "production"
+  return isProductionDeployment()
     ? [...PRODUCTION_STATUSES]
     : [...NON_PRODUCTION_STATUSES];
 }

@@ -118,9 +118,23 @@ export interface PageQueryResponse {
   page: PageRecord | null;
 }
 
-/** Shape returned by the pages() GraphQL query */
-export interface PagesQueryResponse {
-  pages: PageRecord[];
+/** Placed section in a page summary (filtered JSON data) */
+export interface SectionSummaryRecord {
+  type: string;
+  data: Record<string, unknown>;
+}
+
+/** Page projection for card grids (pagesSummary) */
+export interface PageSummaryRecord {
+  slug: string;
+  parentSlug: string | null;
+  title: string;
+  sections: SectionSummaryRecord[];
+}
+
+/** Shape returned by the pagesSummary() GraphQL query */
+export interface PagesSummaryQueryResponse {
+  pagesSummary: PageSummaryRecord[];
 }
 
 /** Shape returned by the navPages() GraphQL query */

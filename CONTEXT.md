@@ -169,11 +169,11 @@ reflect what ships.
 
 ### Environment variables
 
-| Variable               | Purpose                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `DATABASE_URL`         | PostgreSQL connection string (required for Prisma, seed, sitemap)                      |
-| `REVALIDATION_SECRET`  | Bearer token for `POST /api/revalidate`                                                |
-| `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap, Open Graph (default: `https://fastdogcoding.com`) |
+| Variable               | Purpose                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`         | PostgreSQL connection string (required for Prisma, seed, sitemap)                          |
+| `REVALIDATION_SECRET`  | Bearer token for `POST /api/revalidate`                                                    |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap, Open Graph (default: `https://www.fastdogcoding.com`) |
 
 ### Local setup
 
