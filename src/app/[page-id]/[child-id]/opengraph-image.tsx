@@ -17,10 +17,10 @@ import {
 import { gqlFetch } from "@/lib/gql/fetch";
 import { PAGE_QUERY } from "@/lib/gql/queries";
 import { chooseOgImageContent } from "@/lib/og-image-content";
-import { pageTitleForMetadata } from "@/lib/page-metadata";
 import type { PageQueryResponse, PageRecord } from "@/types";
 
 export const revalidate = false;
+export const alt = "Fast Dog Coding";
 export const size = OG_IMAGE_SIZE;
 export const contentType = OG_IMAGE_CONTENT_TYPE;
 
@@ -42,29 +42,10 @@ async function loadVisibleChildPage(
   return page;
 }
 
-export async function generateImageMetadata({
-  params,
-}: {
-  params: Promise<ChildImageParams> | ChildImageParams;
-}) {
-  const { "page-id": pageId, "child-id": childId } = await params;
-  const page = await loadVisibleChildPage(pageId, childId);
-
-  return [
-    {
-      id: "og",
-      alt: pageTitleForMetadata(page.title),
-      size,
-      contentType,
-    },
-  ];
-}
-
 export default async function ChildOpenGraphImage({
   params,
 }: {
   params: Promise<ChildImageParams>;
-  id: Promise<string | number>;
 }) {
   const { "page-id": pageId, "child-id": childId } = await params;
   const page = await loadVisibleChildPage(pageId, childId);
