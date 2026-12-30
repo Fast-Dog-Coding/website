@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildSchema, parse, validate } from "graphql";
-import { PAGES_SUMMARY_QUERY } from "@/lib/gql/queries";
+import { PAGE_QUERY, PAGES_SUMMARY_QUERY } from "@/lib/gql/queries";
 import { visiblePageWhere } from "@/lib/page-visibility";
 import { resolvers } from "./resolvers";
 import { typeDefs } from "./schema";
@@ -131,12 +131,51 @@ describe("resolvers.Query.page", () => {
         ...visiblePageWhere(),
       },
       include: {
+        parent: {
+          select: {
+            slug: true,
+            title: true,
+            navLabel: true,
+          },
+        },
         pageSections: {
           orderBy: { sortOrder: "asc" },
           include: { section: true },
         },
       },
     });
+  });
+
+  it("passes through parent identity without sections", async () => {
+    mockFindFirst.mockResolvedValue(
+      buildPageWithSections({
+        slug: "homesalesone",
+        parentSlug: "gallery",
+        parent: {
+          slug: "gallery",
+          title: "Showcases — Fast Dog Coding",
+          navLabel: "Gallery",
+        },
+      }),
+    );
+
+    const result = await resolvers.Query.page(null, {
+      slug: "homesalesone",
+      parentSlug: "gallery",
+    });
+
+    expect(result).toMatchObject({
+      slug: "homesalesone",
+      parentSlug: "gallery",
+      parent: {
+        slug: "gallery",
+        title: "Showcases — Fast Dog Coding",
+        navLabel: "Gallery",
+      },
+    });
+    expect(
+      (result as unknown as { parent: Record<string, unknown> }).parent,
+    ).not.toHaveProperty("sections");
   });
 
   it("does not return a hidden page", async () => {
@@ -321,6 +360,10 @@ describe("resolvers.Query.pagesSummary", () => {
     expect(JSON.stringify(result)).not.toContain("Must not appear");
     expect(JSON.stringify(result)).not.toContain("Full body");
     expect(JSON.stringify(result)).not.toContain("Article body");
+  });
+
+  it("accepts PAGE_QUERY against the schema", () => {
+    expect(validate(buildSchema(typeDefs), parse(PAGE_QUERY))).toEqual([]);
   });
 
   it("accepts PAGES_SUMMARY_QUERY against the schema", () => {

@@ -25,6 +25,13 @@ export interface PagesQueryArgs {
 
 // ── Domain Types (mirror Prisma models) ──
 
+/** Parent page identity from PAGE_QUERY (no sections) */
+export interface PageParentRecord {
+  slug: string;
+  title: string;
+  navLabel: string | null;
+}
+
 /** A page record — routing shell for a URL */
 export interface PageRecord {
   id: string;
@@ -38,6 +45,8 @@ export interface PageRecord {
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
+  /** Immediate parent when nested; null or omitted for top-level pages */
+  parent?: PageParentRecord | null;
   sections: SectionRecord[];
 }
 

@@ -17,6 +17,13 @@ export const typeDefs = `#graphql
     archived
   }
 
+  """Parent page identity for breadcrumbs and back links (no sections)"""
+  type PageParent {
+    slug:     String!
+    title:    String!
+    navLabel: String
+  }
+
   type Page {
     id:          ID!
     slug:        String!
@@ -27,6 +34,8 @@ export const typeDefs = `#graphql
     isNav:       Boolean!
     navLabel:    String
     sortOrder:   Int!
+    """Immediate parent page when this page is nested; null for top-level pages"""
+    parent:      PageParent
     sections:    [Section!]!
     createdAt:   DateTime!
     updatedAt:   DateTime!

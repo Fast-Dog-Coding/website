@@ -38,6 +38,19 @@ export function pageTitleForMetadata(title: string): string {
   return trimmed;
 }
 
+/**
+ * Visible label for a parent list page: nav label when set, otherwise
+ * the page title with any trailing site-name suffix stripped.
+ */
+export function parentPageLabel(parent: {
+  navLabel: string | null;
+  title: string;
+}): string {
+  const navLabel = parent.navLabel?.trim();
+  if (navLabel) return navLabel;
+  return pageTitleForMetadata(parent.title);
+}
+
 export interface PageMetadataSource {
   title: string;
   metaDesc: string | null;

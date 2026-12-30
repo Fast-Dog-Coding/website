@@ -24,6 +24,7 @@ import { generateMetadata as childMetadata } from "@/app/[page-id]/[child-id]/pa
 import {
   buildPageMetadata,
   pageTitleForMetadata,
+  parentPageLabel,
   SITE_NAME,
 } from "@/lib/page-metadata";
 import { SITE_OWNER_NAME } from "@/lib/site-copy";
@@ -181,6 +182,38 @@ describe("pageTitleForMetadata", () => {
     );
     expect(pageTitleForMetadata(`About | ${SITE_NAME}`)).toBe("About");
     expect(pageTitleForMetadata(`Services - ${SITE_NAME}`)).toBe("Services");
+  });
+});
+
+describe("parentPageLabel", () => {
+  it("prefers a non-empty nav label", () => {
+    expect(
+      parentPageLabel({
+        navLabel: "Field Notes",
+        title: "Writing — Fast Dog Coding",
+      }),
+    ).toBe("Field Notes");
+    expect(
+      parentPageLabel({
+        navLabel: "  Gallery  ",
+        title: "Showcases",
+      }),
+    ).toBe("Gallery");
+  });
+
+  it("falls back to the title with the site-name suffix stripped", () => {
+    expect(
+      parentPageLabel({
+        navLabel: null,
+        title: "Showcases — Fast Dog Coding",
+      }),
+    ).toBe("Showcases");
+    expect(
+      parentPageLabel({
+        navLabel: "   ",
+        title: `About | ${SITE_NAME}`,
+      }),
+    ).toBe("About");
   });
 });
 
