@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { HOME_HERO, HOME_HERO_HEADING_TEXT } from "@/lib/site-copy";
+import {
+  HOME_HERO,
+  HOME_HERO_HEADING_TEXT,
+  SITE_OWNER_NAME,
+} from "@/lib/site-copy";
 
 describe("home hero copy", () => {
   it("matches the public home hero wording", () => {
@@ -14,6 +18,7 @@ describe("home hero copy", () => {
     expect(HOME_HERO.subheading).toBe(
       "We focus on solving your problems the right way.",
     );
+    expect(SITE_OWNER_NAME).toBe("Grant Lindsay");
   });
 
   it("is what the Open Graph image and the home hero seed render", () => {
