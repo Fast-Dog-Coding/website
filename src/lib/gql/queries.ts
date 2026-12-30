@@ -19,6 +19,11 @@ export const PAGE_QUERY = `
       isNav
       navLabel
       sortOrder
+      parent {
+        slug
+        title
+        navLabel
+      }
       sections {
         id
         slug

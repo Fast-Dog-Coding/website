@@ -146,6 +146,13 @@ export const resolvers = {
           ...visiblePageWhere(),
         },
         include: {
+          parent: {
+            select: {
+              slug: true,
+              title: true,
+              navLabel: true,
+            },
+          },
           pageSections: {
             orderBy: { sortOrder: "asc" },
             include: { section: true },
