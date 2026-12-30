@@ -138,6 +138,16 @@ describe("buildPageMetadata", () => {
     expect(metadata.openGraph).not.toHaveProperty("modifiedTime");
   });
 
+  it("omits copied parent images when skipCopiedImages is set", async () => {
+    const metadata = await buildPageMetadata(samplePage, parent, {
+      skipCopiedImages: true,
+    });
+
+    expect(metadata.openGraph).not.toHaveProperty("images");
+    expect(metadata.twitter).not.toHaveProperty("images");
+    expect(metadata.twitter).toMatchObject({ site: "@FastDogCoding" });
+  });
+
   it("omits modifiedTime when updated_at is absent", async () => {
     const metadata = await buildPageMetadata(samplePage, parent, {
       article: baseArticle,
@@ -271,15 +281,15 @@ describe("route metadata", () => {
       url: "/gallery/homesalesone",
       title,
       description: "Exhibit description.",
-      images: [siteImage],
     });
+    expect(metadata.openGraph).not.toHaveProperty("images");
     expect(metadata.twitter).toMatchObject({
       card: "summary_large_image",
       title,
       description: "Exhibit description.",
-      images: [twitterImage],
       site: "@FastDogCoding",
     });
+    expect(metadata.twitter).not.toHaveProperty("images");
   });
 
   it("sets article Open Graph from a valid article section on the child page", async () => {
@@ -319,12 +329,45 @@ describe("route metadata", () => {
       publishedTime: "2026-03-15",
       modifiedTime: "2026-04-01",
       authors: [SITE_OWNER_NAME],
-      images: [siteImage],
     });
+    expect(metadata.openGraph).not.toHaveProperty("images");
     expect(metadata.twitter).toMatchObject({
       site: "@FastDogCoding",
-      images: [twitterImage],
     });
+    expect(metadata.twitter).not.toHaveProperty("images");
+  });
+
+  it("keeps the site-wide image on a top-level page and omits it on a child page", async () => {
+    mockGqlFetch.mockResolvedValueOnce({
+      page: {
+        title: "Showcases",
+        metaDesc: "Gallery description.",
+        slug: "gallery",
+        parentSlug: null,
+      },
+    });
+
+    const topLevel = await topLevelMetadata(
+      { params: Promise.resolve({ "page-id": "gallery" }) },
+      parent,
+    );
+
+    mockGqlFetch.mockResolvedValueOnce({
+      page: {
+        title: "HomeSalesOne — Enterprise Home Sales Automation",
+        metaDesc: "Exhibit description.",
+        slug: "homesalesone",
+        parentSlug: "gallery",
+        sections: [],
+      },
+    });
+
+    const child = await childRoute("homesalesone");
+
+    expect(topLevel.openGraph).toMatchObject({ images: [siteImage] });
+    expect(topLevel.twitter).toMatchObject({ images: [twitterImage] });
+    expect(child.openGraph).not.toHaveProperty("images");
+    expect(child.twitter).not.toHaveProperty("images");
   });
 
   it("keeps website Open Graph when article section data is invalid", async () => {

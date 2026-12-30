@@ -64,7 +64,10 @@ export async function generateMetadata(
   if (!page) return {};
 
   const article = articleDataFromSections(page.sections);
-  return buildPageMetadata(page, parent, article ? { article } : undefined);
+  return buildPageMetadata(page, parent, {
+    ...(article ? { article } : {}),
+    skipCopiedImages: true,
+  });
 }
 
 export default async function ChildPage({ params }: ChildPageProps) {
