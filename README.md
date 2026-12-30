@@ -92,6 +92,44 @@ prisma/
 
 When the TDS and the running app disagree, trust the code and `CONTEXT.md`.
 
+## Importing an article
+
+Field Notes articles are Markdown files with YAML frontmatter. The importer reads only `IMPORT_DATABASE_URL` and defaults to a dry run.
+
+```markdown
+---
+slug: shipping-sdui
+title: Shipping SDUI
+summary: How the site renders from the database.
+published_at: 2026-12-16
+status: draft
+---
+
+# Shipping SDUI
+
+The body starts here.
+```
+
+Dry run (prints the plan, writes nothing):
+
+```bash
+npm run import:article -- ./shipping-sdui.md --target staging
+```
+
+Write to Staging:
+
+```bash
+npm run import:article -- ./shipping-sdui.md --target staging --write
+```
+
+Writes go to Staging. Write to Production only after a backup, and only with `--yes-production`:
+
+```bash
+npm run import:article -- ./shipping-sdui.md --target production --write --yes-production
+```
+
+After a write, cached pages may need `npm run revalidate`. The importer does not revalidate.
+
 ## Testing
 
 Vitest covers GraphQL resolvers and `SectionRenderer` grouping logic. Tests run without a database connection.
