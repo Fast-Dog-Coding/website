@@ -11,17 +11,31 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
-import { visit } from "unist-util-visit";
-import type { Link, Parents, PhrasingContent, Root, Text } from "mdast";
+import type {
+  BlockContent,
+  DefinitionContent,
+  Link,
+  PhrasingContent,
+  Root,
+  RootContent,
+  Text,
+} from "mdast";
 
 const OPENING_DOUBLE = "\u201C";
 const CLOSING_DOUBLE = "\u201D";
 const OPENING_SINGLE = "\u2018";
 const CLOSING_SINGLE = "\u2019";
 
+const PHRASING_CONTAINERS = new Set(["link", "emphasis", "strong", "delete"]);
+
 export interface QuoteConversion {
   text: string;
   changed: number;
+}
+
+export interface QuoteBoundaryContext {
+  before?: string;
+  after?: string;
 }
 
 function isWordChar(char: string | undefined): boolean {
@@ -34,18 +48,34 @@ function isOpeningContext(prev: string | undefined): boolean {
   return "([{<\u2014\u2013\u201C\u2018\u00AB".includes(prev);
 }
 
+function boundaryChar(
+  value: string | undefined,
+  edge: "first" | "last",
+): string | undefined {
+  if (value === undefined || value.length === 0) return undefined;
+  return edge === "first" ? value[0] : value[value.length - 1];
+}
+
 /**
  * Convert straight quotes in a plain string. Curly quotes already present
  * are not counted and are not rewritten.
+ *
+ * `before` and `after` supply the nearest visible characters outside
+ * `input`, used when a quote sits at the start or end of the string.
  */
-export function convertStraightQuotes(input: string): QuoteConversion {
+export function convertStraightQuotes(
+  input: string,
+  context: QuoteBoundaryContext = {},
+): QuoteConversion {
   let changed = 0;
   let output = "";
+  const before = boundaryChar(context.before, "last");
+  const after = boundaryChar(context.after, "first");
 
   for (let index = 0; index < input.length; index += 1) {
     const char = input[index];
-    const prev = index > 0 ? input[index - 1] : undefined;
-    const next = index + 1 < input.length ? input[index + 1] : undefined;
+    const prev = index > 0 ? input[index - 1] : before;
+    const next = index + 1 < input.length ? input[index + 1] : after;
 
     if (char === '"') {
       output += isOpeningContext(prev) ? OPENING_DOUBLE : CLOSING_DOUBLE;
@@ -97,8 +127,115 @@ function isAutolink(node: Link): boolean {
   );
 }
 
-function isInsideAutolink(parent: Parents | undefined): boolean {
-  return parent?.type === "link" && isAutolink(parent);
+interface VisiblePiece {
+  node: Text | { type: "inlineCode"; value: string };
+  value: string;
+  skipQuotes: boolean;
+}
+
+function collectVisible(
+  nodes: PhrasingContent[],
+  skipQuotes: boolean,
+  pieces: VisiblePiece[],
+): void {
+  for (const node of nodes) {
+    if (node.type === "text") {
+      pieces.push({ node, value: node.value, skipQuotes });
+      continue;
+    }
+    if (node.type === "inlineCode") {
+      pieces.push({ node, value: node.value, skipQuotes: true });
+      continue;
+    }
+    if (PHRASING_CONTAINERS.has(node.type) && "children" in node) {
+      const nestedSkip =
+        skipQuotes || (node.type === "link" && isAutolink(node));
+      collectVisible(node.children, nestedSkip, pieces);
+    }
+  }
+}
+
+function nearestVisible(
+  pieces: VisiblePiece[],
+  index: number,
+  direction: -1 | 1,
+): string | undefined {
+  for (
+    let cursor = index + direction;
+    cursor >= 0 && cursor < pieces.length;
+    cursor += direction
+  ) {
+    const value = pieces[cursor]?.value ?? "";
+    if (value.length === 0) continue;
+    return direction === -1 ? value[value.length - 1] : value[0];
+  }
+  return undefined;
+}
+
+function isQuoteBlock(
+  node: Root | RootContent | BlockContent | DefinitionContent,
+): node is Extract<
+  RootContent | BlockContent | DefinitionContent,
+  { type: "paragraph" | "heading" | "tableCell" }
+> {
+  return (
+    node.type === "paragraph" ||
+    node.type === "heading" ||
+    node.type === "tableCell"
+  );
+}
+
+function convertBlockQuotes(
+  markdown: string,
+  phrasing: PhrasingContent[],
+  replacements: Array<{ start: number; end: number; text: string }>,
+): number {
+  const pieces: VisiblePiece[] = [];
+  collectVisible(phrasing, false, pieces);
+  let changed = 0;
+
+  for (let index = 0; index < pieces.length; index += 1) {
+    const piece = pieces[index];
+    if (!piece || piece.node.type !== "text" || piece.skipQuotes) continue;
+
+    const start = piece.node.position?.start.offset;
+    const end = piece.node.position?.end.offset;
+    if (start === undefined || end === undefined) continue;
+
+    const source = markdown.slice(start, end);
+    const converted = convertStraightQuotes(source, {
+      before: nearestVisible(pieces, index, -1),
+      after: nearestVisible(pieces, index, 1),
+    });
+    if (converted.changed === 0) continue;
+
+    replacements.push({ start, end, text: converted.text });
+    changed += converted.changed;
+  }
+
+  return changed;
+}
+
+function walkBlocks(
+  markdown: string,
+  node: Root | RootContent | BlockContent | DefinitionContent,
+  replacements: Array<{ start: number; end: number; text: string }>,
+): number {
+  if (isQuoteBlock(node)) {
+    return convertBlockQuotes(markdown, node.children, replacements);
+  }
+
+  if (!("children" in node)) return 0;
+
+  let changed = 0;
+  for (const child of node.children) {
+    changed += walkBlocks(
+      markdown,
+      child as RootContent | BlockContent | DefinitionContent,
+      replacements,
+    );
+  }
+  return changed;
 }
 
 /**
@@ -111,21 +248,7 @@ export function convertMarkdownQuotes(markdown: string): QuoteConversion {
     .use(remarkGfm)
     .parse(markdown) as Root;
   const replacements: Array<{ start: number; end: number; text: string }> = [];
-  let changed = 0;
-
-  visit(tree, "text", (node: Text, _index, parent) => {
-    if (isInsideAutolink(parent)) return;
-    const start = node.position?.start.offset;
-    const end = node.position?.end.offset;
-    if (start === undefined || end === undefined) return;
-
-    const source = markdown.slice(start, end);
-    const converted = convertStraightQuotes(source);
-    if (converted.changed === 0) return;
-
-    replacements.push({ start, end, text: converted.text });
-    changed += converted.changed;
-  });
+  const changed = walkBlocks(markdown, tree, replacements);
 
   replacements.sort((left, right) => right.start - left.start);
 
