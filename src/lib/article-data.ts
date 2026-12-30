@@ -65,11 +65,26 @@ function isCalendarDate(value: unknown): value is string {
   return typeof value === "string" && parseCalendarDateParts(value) !== null;
 }
 
+function isPresentText(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+/** Absolute `http:` or `https:` URL. Relative paths and other protocols fail. */
+function isHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 function parseCrossPost(value: unknown): CrossPost | null {
   if (!isRecord(value)) return null;
   if (typeof value.name !== "string" || typeof value.url !== "string") {
     return null;
   }
+  if (!isHttpUrl(value.url)) return null;
   return { name: value.name, url: value.url };
 }
 
@@ -84,7 +99,7 @@ function parseCrossPosts(value: unknown): CrossPost[] | undefined {
 function parseAuthor(value: unknown): Author | null {
   if (!isRecord(value) || typeof value.name !== "string") return null;
   const author: Author = { name: value.name };
-  if (typeof value.url === "string") {
+  if (typeof value.url === "string" && isHttpUrl(value.url)) {
     author.url = value.url;
   }
   return author;
@@ -130,16 +145,31 @@ function parseSeries(value: unknown): ArticleSeries | undefined {
   return series;
 }
 
+export type ArticleDataResult =
+  | { ok: true; data: ArticleData }
+  | { ok: false; reason: string };
+
 /**
- * Validate article JSONB. Required fields that are missing, the wrong type,
- * or not a real calendar date yield `null`. Invalid optional fields are
- * dropped so the rest of the article can still render.
+ * Validate article JSONB and report why a required check failed.
+ * Invalid optional fields are dropped so the rest of the article can still
+ * render.
  */
-export function parseArticleData(data: unknown): ArticleData | null {
-  if (!isRecord(data)) return null;
-  if (typeof data.title !== "string") return null;
-  if (typeof data.summary !== "string") return null;
-  if (!isCalendarDate(data.published_at)) return null;
+export function validateArticleData(data: unknown): ArticleDataResult {
+  if (!isRecord(data)) {
+    return { ok: false, reason: "not an object" };
+  }
+  if (!isPresentText(data.title)) {
+    return { ok: false, reason: "missing title" };
+  }
+  if (!isPresentText(data.summary)) {
+    return { ok: false, reason: "missing summary" };
+  }
+  if (data.published_at === undefined) {
+    return { ok: false, reason: "missing published_at" };
+  }
+  if (!isCalendarDate(data.published_at)) {
+    return { ok: false, reason: "invalid published_at" };
+  }
 
   const article: ArticleData = {
     title: data.title,
@@ -181,7 +211,17 @@ export function parseArticleData(data: unknown): ArticleData | null {
     article.reading_minutes = data.reading_minutes;
   }
 
-  return article;
+  return { ok: true, data: article };
+}
+
+/**
+ * Validate article JSONB. Required fields that are missing, the wrong type,
+ * empty, or not a real calendar date yield `null`. Invalid optional fields
+ * are dropped so the rest of the article can still render.
+ */
+export function parseArticleData(data: unknown): ArticleData | null {
+  const result = validateArticleData(data);
+  return result.ok ? result.data : null;
 }
 
 /**

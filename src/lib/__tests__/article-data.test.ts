@@ -3,6 +3,7 @@ import {
   formatCalendarDate,
   parseArticleData,
   seriesLabel,
+  validateArticleData,
 } from "@/lib/article-data";
 
 const validArticle = {
@@ -95,6 +96,13 @@ describe("parseArticleData", () => {
     expect(
       parseArticleData({ ...validArticle, published_at: 20261216 }),
     ).toBeNull();
+  });
+
+  it("treats an empty or whitespace-only title or summary as missing", () => {
+    expect(parseArticleData({ ...validArticle, title: "" })).toBeNull();
+    expect(parseArticleData({ ...validArticle, title: "   " })).toBeNull();
+    expect(parseArticleData({ ...validArticle, summary: "" })).toBeNull();
+    expect(parseArticleData({ ...validArticle, summary: "\n\t" })).toBeNull();
   });
 
   it("returns null for dates that are not real YYYY-MM-DD calendar days", () => {
@@ -250,6 +258,77 @@ describe("parseArticleData", () => {
     expect(parseArticleData(null)).toBeNull();
     expect(parseArticleData("article")).toBeNull();
     expect(parseArticleData([])).toBeNull();
+  });
+
+  it("drops a cross-post whose url is not an absolute http or https URL", () => {
+    expect(
+      parseArticleData({
+        ...validArticle,
+        cross_posts: [
+          { name: "LinkedIn", url: "https://www.linkedin.com/pulse/example" },
+          { name: "Script", url: "javascript:alert(1)" },
+          { name: "Relative", url: "/writing/example" },
+          { name: "FTP", url: "ftp://example.com/file" },
+        ],
+      }),
+    ).toEqual({
+      ...validArticle,
+      cross_posts: [
+        { name: "LinkedIn", url: "https://www.linkedin.com/pulse/example" },
+      ],
+    });
+  });
+
+  it("keeps an author as plain text when the url is not an absolute http or https URL", () => {
+    expect(
+      parseArticleData({
+        ...validArticle,
+        authors: [
+          { name: "Ada Lovelace", url: "https://example.com/ada" },
+          { name: "Grace Hopper", url: "javascript:alert(1)" },
+          { name: "Alan Turing", url: "/about" },
+          { name: "Katherine Johnson", url: "http://example.com/katherine" },
+        ],
+      }),
+    ).toEqual({
+      ...validArticle,
+      authors: [
+        { name: "Ada Lovelace", url: "https://example.com/ada" },
+        { name: "Grace Hopper" },
+        { name: "Alan Turing" },
+        { name: "Katherine Johnson", url: "http://example.com/katherine" },
+      ],
+    });
+  });
+});
+
+describe("validateArticleData", () => {
+  it("reports which required check failed", () => {
+    expect(validateArticleData(null)).toEqual({
+      ok: false,
+      reason: "not an object",
+    });
+    expect(
+      validateArticleData({
+        summary: validArticle.summary,
+        published_at: validArticle.published_at,
+      }),
+    ).toEqual({ ok: false, reason: "missing title" });
+    expect(
+      validateArticleData({
+        title: validArticle.title,
+        published_at: validArticle.published_at,
+      }),
+    ).toEqual({ ok: false, reason: "missing summary" });
+    expect(
+      validateArticleData({
+        title: validArticle.title,
+        summary: validArticle.summary,
+      }),
+    ).toEqual({ ok: false, reason: "missing published_at" });
+    expect(
+      validateArticleData({ ...validArticle, published_at: "2026-02-30" }),
+    ).toEqual({ ok: false, reason: "invalid published_at" });
   });
 });
 

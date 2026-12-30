@@ -142,17 +142,70 @@ describe("ArticleSection", () => {
     expect(articleColumn()).toHaveTextContent("Also on LinkedIn, Medium");
   });
 
-  it("renders nothing and warns when article data is invalid", () => {
+  it("renders nothing and warns with the failed check when article data is invalid", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const { container } = render(
+    const missingSummary = render(
       <ArticleSection data={{ title: "Missing the rest" }} />,
     );
-
-    expect(container).toBeEmptyDOMElement();
+    expect(missingSummary.container).toBeEmptyDOMElement();
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("Invalid article section data"),
+      "[ArticleSection] Invalid article section data: missing summary.",
     );
+
+    warnSpy.mockClear();
+    const missingTitle = render(
+      <ArticleSection
+        data={{
+          summary: validData.summary,
+          published_at: validData.published_at,
+        }}
+      />,
+    );
+    expect(missingTitle.container).toBeEmptyDOMElement();
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[ArticleSection] Invalid article section data: missing title.",
+    );
+
+    warnSpy.mockClear();
+    const invalidDate = render(
+      <ArticleSection
+        data={{
+          ...validData,
+          published_at: "2026-02-30",
+        }}
+      />,
+    );
+    expect(invalidDate.container).toBeEmptyDOMElement();
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[ArticleSection] Invalid article section data: invalid published_at.",
+    );
+
+    warnSpy.mockClear();
+    const notObject = render(
+      <ArticleSection data={null as unknown as Record<string, unknown>} />,
+    );
+    expect(notObject.container).toBeEmptyDOMElement();
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[ArticleSection] Invalid article section data: not an object.",
+    );
+
     warnSpy.mockRestore();
+  });
+
+  it("does not link an author whose url is not http or https", () => {
+    render(
+      <ArticleSection
+        data={{
+          ...validData,
+          authors: [{ name: "Ada Lovelace", url: "javascript:alert(1)" }],
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: "Ada Lovelace" })).toBeNull();
+    expect(articleColumn()).toHaveTextContent(
+      "By Ada Lovelace · December 16, 2026",
+    );
   });
 });

@@ -8,8 +8,8 @@
 
 import {
   formatCalendarDate,
-  parseArticleData,
   seriesLabel,
+  validateArticleData,
 } from "@/lib/article-data";
 import { cn } from "@/lib/cn";
 import { SITE_OWNER_NAME } from "@/lib/site-copy";
@@ -48,12 +48,16 @@ function BylineAuthors({ authors }: { authors: Author[] }) {
 }
 
 export function ArticleSection({ data }: { data: Record<string, unknown> }) {
-  const article = parseArticleData(data);
+  const parsed = validateArticleData(data);
 
-  if (!article) {
-    console.warn("[ArticleSection] Invalid article section data.");
+  if (!parsed.ok) {
+    console.warn(
+      `[ArticleSection] Invalid article section data: ${parsed.reason}.`,
+    );
     return null;
   }
+
+  const article = parsed.data;
 
   const authors =
     article.authors && article.authors.length > 0
