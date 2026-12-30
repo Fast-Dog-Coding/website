@@ -17,6 +17,7 @@ import { HeroSection } from "@/_components/sections/HeroSection";
 import { ArticleSection } from "@/_components/sections/ArticleSection";
 import { ProseSection } from "@/_components/sections/ProseSection";
 import { GalleryGrid } from "@/_components/sections/GalleryGrid";
+import { WritingGrid } from "@/_components/sections/WritingGrid";
 import { ExhibitSection } from "@/_components/sections/ExhibitSection";
 import { CTASection } from "@/_components/sections/CTASection";
 import { TestimonialSection } from "@/_components/sections/TestimonialSection";
@@ -37,6 +38,7 @@ const SECTION_MAP: Record<
   article: ArticleSection,
   prose: ProseSection,
   gallery_grid: GalleryGrid,
+  writing_grid: WritingGrid,
   exhibit: ExhibitSection,
   cta: CTASection,
   testimonial: TestimonialSection,
