@@ -9,6 +9,12 @@ vi.mock("@/_components/sections/WritingGrid", () => ({
   ),
 }));
 
+vi.mock("@/_components/sections/WritingTeaser", () => ({
+  WritingTeaser: ({ data }: { data: Record<string, unknown> }) => (
+    <h2>Writing teaser for {String(data.parent_slug)}</h2>
+  ),
+}));
+
 const baseSection = {
   slug: null,
   data: {},
@@ -80,6 +86,27 @@ describe("SectionRenderer", () => {
 
     expect(
       screen.getByRole("heading", { name: "Writing grid for writing" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders a writing_teaser section", () => {
+    render(
+      <SectionRenderer
+        sections={[
+          {
+            ...baseSection,
+            id: "writing-teaser-1",
+            type: "writing_teaser",
+            sortOrder: 0,
+            displayHint: null,
+            data: { parent_slug: "writing" },
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Writing teaser for writing" }),
     ).toBeInTheDocument();
   });
 
