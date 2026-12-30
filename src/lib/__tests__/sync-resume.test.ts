@@ -17,6 +17,7 @@ function createFakePrisma() {
     id: string;
     status?: string;
   }> = [];
+  const writes: Array<{ model: string; op: string; key: string }> = [];
 
   function refuseDelete(label: string) {
     return () => {
@@ -67,6 +68,7 @@ function createFakePrisma() {
         create: Row;
         update: Row;
       }) => {
+        writes.push({ model: "page", op: "upsert", key: where.slug });
         const existing = pages.get(where.slug);
         if (existing) {
           const next = { ...existing, ...update };
@@ -101,6 +103,11 @@ function createFakePrisma() {
         if (!existing) {
           throw new Error(`missing page ${where.id}`);
         }
+        writes.push({
+          model: "page",
+          op: "update",
+          key: String(existing.slug),
+        });
         const next = { ...existing, ...data };
         pages.set(String(existing.slug), next);
         updates.push({
@@ -122,6 +129,7 @@ function createFakePrisma() {
         create: Row;
         update: Row;
       }) => {
+        writes.push({ model: "section", op: "upsert", key: where.slug });
         const existing = sections.get(where.slug);
         if (existing) {
           const next = { ...existing, ...update, slug: where.slug };
@@ -135,6 +143,13 @@ function createFakePrisma() {
       deleteMany: refuseDelete("sections"),
     },
     pageSection: {
+      findMany: async ({ where }: { where?: { pageId?: string } }) =>
+        placements.filter((row) => {
+          if (where?.pageId !== undefined && row.pageId !== where.pageId) {
+            return false;
+          }
+          return true;
+        }),
       upsert: async ({
         where,
         create,
@@ -145,6 +160,11 @@ function createFakePrisma() {
         update: Row;
       }) => {
         const { pageId, sectionId } = where.pageId_sectionId;
+        writes.push({
+          model: "pageSection",
+          op: "upsert",
+          key: `${pageId}:${sectionId}`,
+        });
         const index = placements.findIndex(
           (row) => row.pageId === pageId && row.sectionId === sectionId,
         );
@@ -167,6 +187,7 @@ function createFakePrisma() {
     placements,
     deleted,
     updates,
+    writes,
   };
 }
 
@@ -297,6 +318,60 @@ describe("syncResume", () => {
     expect(
       fake.placements.filter((row) => row.pageId === "page-homesalesone"),
     ).toHaveLength(3);
+  });
+
+  it("writes nothing for an unchanged gallery exhibit on a second sync", async () => {
+    const fake = createFakePrisma();
+    await syncResume(fake.prisma, projection);
+
+    // Postgres JSONB returns object keys in its own order.
+    for (const section of fake.sections.values()) {
+      section.data = Object.fromEntries(
+        Object.entries(section.data as Record<string, unknown>).reverse(),
+      );
+    }
+
+    fake.writes.length = 0;
+    await syncResume(fake.prisma, projection);
+
+    const galleryWrites = fake.writes.filter(
+      (write) =>
+        (write.model === "page" &&
+          (write.key === "homesalesone" || write.key === "resume-master")) ||
+        (write.model === "section" &&
+          (write.key === "exhibit-homesalesone" ||
+            write.key === "exhibit-resume-master")) ||
+        (write.model === "pageSection" &&
+          (write.key.startsWith("page-homesalesone:") ||
+            write.key.startsWith("page-resume-master:"))),
+    );
+    expect(galleryWrites).toEqual([]);
+  });
+
+  it("writes a gallery exhibit when projection fields change", async () => {
+    const fake = createFakePrisma();
+    await syncResume(fake.prisma, projection);
+
+    fake.writes.length = 0;
+    const changed: PortfolioResume = {
+      ...projection,
+      projects: projection.projects.map((project) =>
+        project.id === "homesalesone"
+          ? { ...project, description: "Updated lede." }
+          : project,
+      ),
+    };
+    await syncResume(fake.prisma, changed);
+
+    expect(fake.writes).toEqual(
+      expect.arrayContaining([
+        { model: "section", op: "upsert", key: "exhibit-homesalesone" },
+        { model: "page", op: "upsert", key: "homesalesone" },
+      ]),
+    );
+    expect(fake.sections.get("exhibit-homesalesone")?.data).toMatchObject({
+      lede: "Updated lede.",
+    });
   });
 
   it("refuses to sync when the gallery anchor is missing", async () => {

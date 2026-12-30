@@ -66,6 +66,7 @@ describe("publishedSitemapEntries", () => {
       "https://fastdogcoding.com/gallery",
       "https://fastdogcoding.com/gallery/homesalesone",
     ]);
+    expect(entries.some((entry) => entry.url.endsWith("/home"))).toBe(false);
     expect(entries[0]).toMatchObject({
       priority: 1,
       changeFrequency: "weekly",
@@ -75,6 +76,39 @@ describe("publishedSitemapEntries", () => {
       lastModified: updatedAt,
     });
     expect(entries.some((entry) => entry.url.includes("phoenix"))).toBe(false);
+  });
+
+  it("uses canonical paths for home, top-level, and gallery children", () => {
+    const entries = publishedSitemapEntries(
+      [
+        {
+          slug: "home",
+          parentSlug: null,
+          updatedAt,
+          status: "published",
+        },
+        {
+          slug: "gallery",
+          parentSlug: null,
+          updatedAt,
+          status: "published",
+        },
+        {
+          slug: "homesalesone",
+          parentSlug: "gallery",
+          updatedAt,
+          status: "published",
+          parent: { status: "published" },
+        },
+      ],
+      "https://www.fastdogcoding.com",
+    );
+
+    expect(entries.map((entry) => entry.url)).toEqual([
+      "https://www.fastdogcoding.com",
+      "https://www.fastdogcoding.com/gallery",
+      "https://www.fastdogcoding.com/gallery/homesalesone",
+    ]);
   });
 
   it("hides a draft page in Production and lists it in Preview", () => {

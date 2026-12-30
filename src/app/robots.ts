@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { siteBaseUrl } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -7,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/", "/_next/"],
     },
-    sitemap: `${process.env.NEXT_PUBLIC_SITE_URL || "https://fastdogcoding.com"}/sitemap.xml`,
+    sitemap: `${siteBaseUrl()}/sitemap.xml`,
   };
 }

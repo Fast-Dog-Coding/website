@@ -110,12 +110,12 @@ An existing database that already has the current tables must be baselined once 
 
 Required Vercel environment variables:
 
-| Variable                | Purpose                                      |
-| ----------------------- | -------------------------------------------- |
-| `DATABASE_URL`          | PostgreSQL (Neon pooled URL)                 |
-| `DATABASE_URL_UNPOOLED` | Direct URL for `migrate deploy` during build |
-| `REVALIDATION_SECRET`   | Bearer token for on-demand revalidation      |
-| `NEXT_PUBLIC_SITE_URL`  | Canonical URL (`https://fastdogcoding.com`)  |
+| Variable                | Purpose                                         |
+| ----------------------- | ----------------------------------------------- |
+| `DATABASE_URL`          | PostgreSQL (Neon pooled URL)                    |
+| `DATABASE_URL_UNPOOLED` | Direct URL for `migrate deploy` during build    |
+| `REVALIDATION_SECRET`   | Bearer token for on-demand revalidation         |
+| `NEXT_PUBLIC_SITE_URL`  | Canonical URL (`https://www.fastdogcoding.com`) |
 
 ## Forking
 
