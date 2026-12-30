@@ -45,9 +45,16 @@ export interface PageMetadataSource {
   parentSlug: string | null;
 }
 
-/** Optional article fields for Open Graph `type: "article"`. */
+/** Optional article fields and image handling for a page Metadata object. */
 export interface BuildPageMetadataOptions {
   article?: ArticleData;
+  /**
+   * Omit copied parent Open Graph and Twitter images so a child-route
+   * `opengraph-image` file can supply `og:image` and `twitter:image`.
+   * Next.js applies a file-based image only when the current segment does
+   * not set `images`. Top-level pages leave this unset.
+   */
+  skipCopiedImages?: boolean;
 }
 
 /** Author names for `article:author`, defaulting to the site owner. */
@@ -65,6 +72,10 @@ function articleAuthorNames(article: ArticleData): string[] {
  * Pass `{ article }` for Field Notes children so Open Graph uses
  * `type: "article"` with calendar publish/update times and authors.
  * Dates stay as stored `YYYY-MM-DD` strings.
+ *
+ * Pass `{ skipCopiedImages: true }` on child pages so the colocated
+ * `opengraph-image` file can set `og:image` and `twitter:image`. Copied
+ * parent images would otherwise replace that file-based image.
  */
 export async function buildPageMetadata(
   page: PageMetadataSource,
@@ -75,6 +86,7 @@ export async function buildPageMetadata(
   // including the site-wide image from app/opengraph-image.tsx, so carry
   // images and twitter:site over. The X handle lives only in the root layout.
   const parentMetadata = await parent;
+  const skipCopiedImages = options?.skipCopiedImages === true;
   const images = parentMetadata.openGraph?.images ?? [];
   const twitterImages = parentMetadata.twitter?.images ?? images;
   const path = canonicalPagePath(page);
@@ -96,7 +108,7 @@ export async function buildPageMetadata(
           url: path,
           title,
           description,
-          images,
+          ...(skipCopiedImages ? {} : { images }),
           publishedTime: article.published_at,
           ...(article.updated_at ? { modifiedTime: article.updated_at } : {}),
           authors: articleAuthorNames(article),
@@ -108,13 +120,13 @@ export async function buildPageMetadata(
           url: path,
           title,
           description,
-          images,
+          ...(skipCopiedImages ? {} : { images }),
         },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: twitterImages,
+      ...(skipCopiedImages ? {} : { images: twitterImages }),
       ...(parentMetadata.twitter?.site
         ? { site: parentMetadata.twitter.site }
         : {}),
