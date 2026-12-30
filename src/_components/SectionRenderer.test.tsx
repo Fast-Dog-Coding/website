@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionRenderer } from "./SectionRenderer";
 import type { SectionRecord } from "@/types";
 
+vi.mock("@/_components/sections/WritingGrid", () => ({
+  WritingGrid: ({ data }: { data: Record<string, unknown> }) => (
+    <h2>Writing grid for {String(data.parent_slug)}</h2>
+  ),
+}));
+
 const baseSection = {
   slug: null,
   data: {},
@@ -53,6 +59,27 @@ describe("SectionRenderer", () => {
 
     expect(
       screen.getByRole("heading", { name: "Principal Architecture" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders a writing_grid section", () => {
+    render(
+      <SectionRenderer
+        sections={[
+          {
+            ...baseSection,
+            id: "writing-grid-1",
+            type: "writing_grid",
+            sortOrder: 0,
+            displayHint: null,
+            data: { parent_slug: "writing" },
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Writing grid for writing" }),
     ).toBeInTheDocument();
   });
 
