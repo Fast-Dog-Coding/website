@@ -58,7 +58,10 @@ describe("child opengraph-image", () => {
 
     await expect(
       generateImageMetadata({
-        params: { "page-id": "gallery", "child-id": "missing" },
+        params: Promise.resolve({
+          "page-id": "gallery",
+          "child-id": "missing",
+        }),
       }),
     ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     expect(mockNotFound).toHaveBeenCalled();
@@ -74,7 +77,10 @@ describe("child opengraph-image", () => {
 
     await expect(
       generateImageMetadata({
-        params: { "page-id": "gallery", "child-id": "homesalesone" },
+        params: Promise.resolve({
+          "page-id": "gallery",
+          "child-id": "homesalesone",
+        }),
       }),
     ).resolves.toEqual([
       {

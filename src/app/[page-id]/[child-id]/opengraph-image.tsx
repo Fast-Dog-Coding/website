@@ -45,12 +45,10 @@ async function loadVisibleChildPage(
 export async function generateImageMetadata({
   params,
 }: {
-  params: ChildImageParams;
+  params: Promise<ChildImageParams> | ChildImageParams;
 }) {
-  const page = await loadVisibleChildPage(
-    params["page-id"],
-    params["child-id"],
-  );
+  const { "page-id": pageId, "child-id": childId } = await params;
+  const page = await loadVisibleChildPage(pageId, childId);
 
   return [
     {
