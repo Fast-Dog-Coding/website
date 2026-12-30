@@ -1,5 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionRenderer } from "./SectionRenderer";
 import type { SectionRecord } from "@/types";
 
@@ -31,6 +31,10 @@ function testimonial(
 }
 
 describe("SectionRenderer", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it("renders known section types", () => {
     render(
       <SectionRenderer
@@ -50,6 +54,34 @@ describe("SectionRenderer", () => {
     expect(
       screen.getByRole("heading", { name: "Principal Architecture" }),
     ).toBeInTheDocument();
+  });
+
+  it("renders an article section", () => {
+    render(
+      <SectionRenderer
+        sections={[
+          {
+            ...baseSection,
+            id: "article-1",
+            type: "article",
+            sortOrder: 0,
+            displayHint: null,
+            data: {
+              title: "Shipping SDUI",
+              summary: "How the site renders from the database.",
+              published_at: "2026-12-16",
+            },
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Shipping SDUI" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Shipping SDUI" }).parentElement,
+    ).toHaveTextContent("By Grant Lindsay · December 16, 2026");
   });
 
   it("groups consecutive full-mode testimonials into one grid", () => {

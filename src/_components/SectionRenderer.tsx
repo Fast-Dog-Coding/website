@@ -14,6 +14,7 @@
 import type { ComponentType } from "react";
 import type { SectionRecord } from "@/types";
 import { HeroSection } from "@/_components/sections/HeroSection";
+import { ArticleSection } from "@/_components/sections/ArticleSection";
 import { ProseSection } from "@/_components/sections/ProseSection";
 import { GalleryGrid } from "@/_components/sections/GalleryGrid";
 import { ExhibitSection } from "@/_components/sections/ExhibitSection";
@@ -33,6 +34,7 @@ const SECTION_MAP: Record<
   ComponentType<{ data: Record<string, unknown>; displayHint?: string | null }>
 > = {
   hero: HeroSection,
+  article: ArticleSection,
   prose: ProseSection,
   gallery_grid: GalleryGrid,
   exhibit: ExhibitSection,
