@@ -23,6 +23,7 @@ import { seriesNavInsertIndex, seriesNeighbors } from "@/lib/series-nav";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata, ResolvingMetadata } from "next";
 import type {
+  ArticleData,
   PageQueryResponse,
   PagesSummaryQueryResponse,
   SectionRecord,
@@ -34,13 +35,19 @@ interface ChildPageProps {
   params: Promise<{ "page-id": string; "child-id": string }>;
 }
 
-function articleSeriesFromSections(sections: SectionRecord[]) {
+/** Validated article JSON from the first `article` section, if any. */
+function articleDataFromSections(
+  sections: SectionRecord[],
+): ArticleData | undefined {
   const articleSection = sections.find((section) => section.type === "article");
   if (!articleSection) return undefined;
 
   const parsed = validateArticleData(articleSection.data);
-  if (!parsed.ok || !parsed.data.series) return undefined;
-  return parsed.data.series;
+  return parsed.ok ? parsed.data : undefined;
+}
+
+function articleSeriesFromSections(sections: SectionRecord[]) {
+  return articleDataFromSections(sections)?.series;
 }
 
 export async function generateMetadata(
@@ -56,7 +63,8 @@ export async function generateMetadata(
 
   if (!page) return {};
 
-  return buildPageMetadata(page, parent);
+  const article = articleDataFromSections(page.sections);
+  return buildPageMetadata(page, parent, article ? { article } : undefined);
 }
 
 export default async function ChildPage({ params }: ChildPageProps) {

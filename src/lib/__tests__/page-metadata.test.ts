@@ -21,7 +21,13 @@ import { metadata as layoutMetadata } from "@/app/layout";
 import { generateMetadata as homeMetadata } from "@/app/page";
 import { generateMetadata as topLevelMetadata } from "@/app/[page-id]/page";
 import { generateMetadata as childMetadata } from "@/app/[page-id]/[child-id]/page";
-import { pageTitleForMetadata, SITE_NAME } from "@/lib/page-metadata";
+import {
+  buildPageMetadata,
+  pageTitleForMetadata,
+  SITE_NAME,
+} from "@/lib/page-metadata";
+import { SITE_OWNER_NAME } from "@/lib/site-copy";
+import type { ArticleData } from "@/types";
 
 const siteImage = { url: "https://www.fastdogcoding.com/opengraph-image" };
 const twitterImage = {
@@ -31,6 +37,19 @@ const parent = Promise.resolve({
   openGraph: { images: [siteImage] },
   twitter: { images: [twitterImage], site: "@FastDogCoding" },
 }) as unknown as ResolvingMetadata;
+
+const samplePage = {
+  title: "Sample Note",
+  metaDesc: "A Field Notes article.",
+  slug: "sample-note",
+  parentSlug: "writing",
+};
+
+const baseArticle: ArticleData = {
+  title: "Sample Note",
+  summary: "A short summary.",
+  published_at: "2026-03-15",
+};
 
 /** The document title Next renders for a child route segment. */
 function documentTitle(metadata: Metadata): string {
@@ -44,6 +63,93 @@ function childRoute(slug: string) {
     parent,
   );
 }
+
+describe("buildPageMetadata", () => {
+  it("keeps type website and carries images when no article is passed", async () => {
+    const metadata = await buildPageMetadata(samplePage, parent);
+
+    expect(metadata.openGraph).toMatchObject({
+      type: "website",
+      locale: "en_US",
+      siteName: SITE_NAME,
+      url: "/writing/sample-note",
+      title: "Sample Note",
+      description: "A Field Notes article.",
+      images: [siteImage],
+    });
+    expect(metadata.openGraph).not.toHaveProperty("publishedTime");
+    expect(metadata.openGraph).not.toHaveProperty("modifiedTime");
+    expect(metadata.openGraph).not.toHaveProperty("authors");
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "Sample Note",
+      description: "A Field Notes article.",
+      images: [twitterImage],
+      site: "@FastDogCoding",
+    });
+  });
+
+  it("sets article Open Graph fields with the default author", async () => {
+    const metadata = await buildPageMetadata(samplePage, parent, {
+      article: { ...baseArticle, updated_at: "2026-04-01" },
+    });
+
+    expect(metadata.openGraph).toMatchObject({
+      type: "article",
+      publishedTime: "2026-03-15",
+      modifiedTime: "2026-04-01",
+      authors: [SITE_OWNER_NAME],
+      images: [siteImage],
+    });
+    expect(metadata.twitter).toMatchObject({
+      site: "@FastDogCoding",
+      images: [twitterImage],
+    });
+  });
+
+  it("lists article authors when present", async () => {
+    const metadata = await buildPageMetadata(samplePage, parent, {
+      article: {
+        ...baseArticle,
+        authors: [
+          { name: "Ada Lovelace" },
+          { name: "Grace Hopper", url: "https://example.com/grace" },
+        ],
+      },
+    });
+
+    expect(metadata.openGraph).toMatchObject({
+      type: "article",
+      publishedTime: "2026-03-15",
+      authors: ["Ada Lovelace", "Grace Hopper"],
+    });
+    expect(metadata.openGraph).not.toHaveProperty("modifiedTime");
+  });
+
+  it("defaults authors when the article lists none", async () => {
+    const metadata = await buildPageMetadata(samplePage, parent, {
+      article: { ...baseArticle, authors: [] },
+    });
+
+    expect(metadata.openGraph).toMatchObject({
+      type: "article",
+      authors: [SITE_OWNER_NAME],
+    });
+    expect(metadata.openGraph).not.toHaveProperty("modifiedTime");
+  });
+
+  it("omits modifiedTime when updated_at is absent", async () => {
+    const metadata = await buildPageMetadata(samplePage, parent, {
+      article: baseArticle,
+    });
+
+    expect(metadata.openGraph).toMatchObject({
+      type: "article",
+      publishedTime: "2026-03-15",
+    });
+    expect(metadata.openGraph).not.toHaveProperty("modifiedTime");
+  });
+});
 
 describe("pageTitleForMetadata", () => {
   it("leaves titles that do not end with the site name unchanged", () => {
@@ -148,6 +254,7 @@ describe("route metadata", () => {
         metaDesc: "Exhibit description.",
         slug: "homesalesone",
         parentSlug: "gallery",
+        sections: [],
       },
     });
 
@@ -175,6 +282,79 @@ describe("route metadata", () => {
     });
   });
 
+  it("sets article Open Graph from a valid article section on the child page", async () => {
+    mockGqlFetch.mockResolvedValue({
+      page: {
+        title: "Sample Note",
+        metaDesc: "A Field Notes article.",
+        slug: "sample-note",
+        parentSlug: "writing",
+        sections: [
+          {
+            id: "sec-1",
+            slug: null,
+            type: "article",
+            sortOrder: 0,
+            displayHint: null,
+            data: {
+              title: "Sample Note",
+              summary: "A short summary.",
+              published_at: "2026-03-15",
+              updated_at: "2026-04-01",
+            },
+            createdAt: new Date("2026-01-01"),
+            updatedAt: new Date("2026-01-01"),
+          },
+        ],
+      },
+    });
+
+    const metadata = await childRoute("sample-note");
+
+    expect(metadata.alternates).toEqual({
+      canonical: "/writing/sample-note",
+    });
+    expect(metadata.openGraph).toMatchObject({
+      type: "article",
+      publishedTime: "2026-03-15",
+      modifiedTime: "2026-04-01",
+      authors: [SITE_OWNER_NAME],
+      images: [siteImage],
+    });
+    expect(metadata.twitter).toMatchObject({
+      site: "@FastDogCoding",
+      images: [twitterImage],
+    });
+  });
+
+  it("keeps website Open Graph when article section data is invalid", async () => {
+    mockGqlFetch.mockResolvedValue({
+      page: {
+        title: "Broken Note",
+        metaDesc: "Missing required fields.",
+        slug: "broken-note",
+        parentSlug: "writing",
+        sections: [
+          {
+            id: "sec-1",
+            slug: null,
+            type: "article",
+            sortOrder: 0,
+            displayHint: null,
+            data: { title: "Broken Note" },
+            createdAt: new Date("2026-01-01"),
+            updatedAt: new Date("2026-01-01"),
+          },
+        ],
+      },
+    });
+
+    const metadata = await childRoute("broken-note");
+
+    expect(metadata.openGraph).toMatchObject({ type: "website" });
+    expect(metadata.openGraph).not.toHaveProperty("publishedTime");
+  });
+
   it("does not double a site-name suffix stored in the title", async () => {
     mockGqlFetch.mockResolvedValue({
       page: {
@@ -182,6 +362,7 @@ describe("route metadata", () => {
         metaDesc: "Resume Master description.",
         slug: "resume-master",
         parentSlug: "gallery",
+        sections: [],
       },
     });
 

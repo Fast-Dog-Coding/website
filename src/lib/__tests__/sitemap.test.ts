@@ -19,7 +19,11 @@ describe("sitemap", () => {
 
   it("builds sitemap and robots URLs from the normalized site URL", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.fastdogcoding.com/");
-    const row = { updatedAt: new Date("2026-01-01"), status: "published" };
+    const row = {
+      updatedAt: new Date("2026-01-01"),
+      status: "published",
+      pageSections: [],
+    };
     mockFindMany.mockResolvedValue([
       { ...row, slug: "home", parentSlug: null, parent: null },
       { ...row, slug: "gallery", parentSlug: null, parent: null },
@@ -49,6 +53,7 @@ describe("sitemap", () => {
         updatedAt: new Date("2026-01-01"),
         status: "published",
         parent: null,
+        pageSections: [],
       },
     ]);
 
@@ -57,9 +62,48 @@ describe("sitemap", () => {
     expect(mockFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         orderBy: [{ sortOrder: "asc" }, { slug: "asc" }],
+        select: expect.objectContaining({
+          pageSections: {
+            where: { section: { type: "article" } },
+            select: {
+              section: {
+                select: { data: true },
+              },
+            },
+          },
+        }),
       }),
     );
     expect(entries).toHaveLength(1);
     expect(entries[0].url).toMatch(/\/about$/);
+  });
+
+  it("maps article section data onto sitemap lastModified", async () => {
+    mockFindMany.mockResolvedValue([
+      {
+        slug: "sample-note",
+        parentSlug: "writing",
+        updatedAt: new Date("2026-01-01"),
+        status: "published",
+        parent: { status: "published" },
+        pageSections: [
+          {
+            section: {
+              data: {
+                title: "Sample Note",
+                summary: "Summary.",
+                published_at: "2026-03-15",
+                updated_at: "2026-04-01",
+              },
+            },
+          },
+        ],
+      },
+    ]);
+
+    const entries = await sitemap();
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].lastModified).toBe("2026-04-01");
   });
 });

@@ -9,6 +9,8 @@
 
 import type { Metadata, ResolvingMetadata } from "next";
 import { canonicalPagePath } from "@/lib/page-path";
+import { SITE_OWNER_NAME } from "@/lib/site-copy";
+import type { ArticleData } from "@/types";
 
 export const SITE_NAME = "Fast Dog Coding";
 
@@ -43,13 +45,31 @@ export interface PageMetadataSource {
   parentSlug: string | null;
 }
 
+/** Optional article fields for Open Graph `type: "article"`. */
+export interface BuildPageMetadataOptions {
+  article?: ArticleData;
+}
+
+/** Author names for `article:author`, defaulting to the site owner. */
+function articleAuthorNames(article: ArticleData): string[] {
+  if (!article.authors || article.authors.length === 0) {
+    return [SITE_OWNER_NAME];
+  }
+  return article.authors.map((author) => author.name);
+}
+
 /**
  * Canonical path, Open Graph and Twitter fields, and a title that will
  * not double the root layout template suffix.
+ *
+ * Pass `{ article }` for Field Notes children so Open Graph uses
+ * `type: "article"` with calendar publish/update times and authors.
+ * Dates stay as stored `YYYY-MM-DD` strings.
  */
 export async function buildPageMetadata(
   page: PageMetadataSource,
   parent: ResolvingMetadata,
+  options?: BuildPageMetadataOptions,
 ): Promise<Metadata> {
   // A page-level `openGraph` or `twitter` object replaces the parent's,
   // including the site-wide image from app/opengraph-image.tsx, so carry
@@ -60,6 +80,7 @@ export async function buildPageMetadata(
   const path = canonicalPagePath(page);
   const title = pageTitleForMetadata(page.title);
   const description = page.metaDesc ?? undefined;
+  const article = options?.article;
 
   return {
     title,
@@ -67,15 +88,28 @@ export async function buildPageMetadata(
     alternates: {
       canonical: path,
     },
-    openGraph: {
-      type: "website",
-      locale: "en_US",
-      siteName: SITE_NAME,
-      url: path,
-      title,
-      description,
-      images,
-    },
+    openGraph: article
+      ? {
+          type: "article",
+          locale: "en_US",
+          siteName: SITE_NAME,
+          url: path,
+          title,
+          description,
+          images,
+          publishedTime: article.published_at,
+          ...(article.updated_at ? { modifiedTime: article.updated_at } : {}),
+          authors: articleAuthorNames(article),
+        }
+      : {
+          type: "website",
+          locale: "en_US",
+          siteName: SITE_NAME,
+          url: path,
+          title,
+          description,
+          images,
+        },
     twitter: {
       card: "summary_large_image",
       title,

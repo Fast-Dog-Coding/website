@@ -26,8 +26,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       parent: {
         select: { status: true },
       },
+      // Article dates only — never prose or other section bodies.
+      pageSections: {
+        where: {
+          section: { type: "article" },
+        },
+        select: {
+          section: {
+            select: { data: true },
+          },
+        },
+      },
     },
   });
 
-  return publishedSitemapEntries(pages, siteBaseUrl());
+  return publishedSitemapEntries(
+    pages.map(({ pageSections, ...page }) => ({
+      ...page,
+      ...(pageSections[0] ? { articleData: pageSections[0].section.data } : {}),
+    })),
+    siteBaseUrl(),
+  );
 }
