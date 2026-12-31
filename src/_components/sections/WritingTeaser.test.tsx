@@ -50,14 +50,28 @@ describe("WritingTeaser", () => {
     const ui = await WritingTeaser({
       data: { parent_slug: "writing" },
     });
-    render(ui);
+    const { container } = render(ui);
 
     expect(mockGqlFetch).toHaveBeenCalledWith(PAGES_SUMMARY_QUERY, {
       parentSlug: "writing",
     });
+    expect(container.querySelector("section")).toHaveClass(
+      "bg-surface",
+      "border-y",
+      "border-border",
+    );
+    expect(container.querySelector(".max-w-4xl")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 2, name: "Field Notes" }),
-    ).toBeInTheDocument();
+    ).toHaveClass("text-center");
+    expect(container.querySelector(".grid")).toHaveClass(
+      "grid-cols-1",
+      "gap-8",
+    );
+    expect(container.querySelector(".grid")).not.toHaveClass(
+      "md:grid-cols-2",
+      "lg:grid-cols-3",
+    );
     expect(
       screen.getByText("Server-driven UI · Part 2 of 4"),
     ).toBeInTheDocument();
@@ -70,9 +84,11 @@ describe("WritingTeaser", () => {
     expect(
       screen.getByRole("link", { name: /Shipping SDUI/i }),
     ).toHaveAttribute("href", "/writing/shipping-sdui");
-    expect(
-      screen.getByRole("link", { name: "View all Field Notes" }),
-    ).toHaveAttribute("href", "/writing");
+    const indexLink = screen.getByRole("link", {
+      name: "View all Field Notes",
+    });
+    expect(indexLink).toHaveAttribute("href", "/writing");
+    expect(indexLink.parentElement).toHaveClass("text-center");
   });
 
   it("uses an overridden heading when provided", async () => {

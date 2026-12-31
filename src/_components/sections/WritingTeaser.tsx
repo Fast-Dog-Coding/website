@@ -50,18 +50,18 @@ export async function WritingTeaser({
 
   return (
     <section className="w-full py-16 md:py-24 bg-surface border-y border-border">
-      <div className="container mx-auto max-w-7xl px-4">
-        <h2 className="text-4xl font-bold tracking-tight text-primary">
+      <div className="container mx-auto max-w-4xl px-4">
+        <h2 className="text-center text-4xl font-bold tracking-tight text-primary">
           {heading}
         </h2>
-        <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-8">
           {cards.map((card) => (
             <Card key={card.href} href={card.href}>
               <WritingCardItem card={card} />
             </Card>
           ))}
         </div>
-        <p className="mt-8">
+        <p className="mt-8 text-center">
           <Link
             href={`/${parentSlug}`}
             className="text-sm font-medium text-accent underline-offset-4 transition-colors duration-150 hover:text-accent-hover hover:underline"
