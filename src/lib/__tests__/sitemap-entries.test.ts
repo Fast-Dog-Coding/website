@@ -169,4 +169,87 @@ describe("publishedSitemapEntries", () => {
 
     expect(entries).toEqual([]);
   });
+
+  it("uses article updated_at as lastModified when set", () => {
+    const entries = publishedSitemapEntries(
+      [
+        {
+          slug: "with-update",
+          parentSlug: "writing",
+          updatedAt,
+          status: "published",
+          parent: { status: "published" },
+          articleData: {
+            title: "With Update",
+            summary: "Summary.",
+            published_at: "2026-01-10",
+            updated_at: "2026-02-20",
+          },
+        },
+      ],
+      "https://fastdogcoding.com",
+    );
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].lastModified).toBe("2026-02-20");
+  });
+
+  it("uses article published_at when updated_at is absent", () => {
+    const entries = publishedSitemapEntries(
+      [
+        {
+          slug: "no-update",
+          parentSlug: "writing",
+          updatedAt,
+          status: "published",
+          parent: { status: "published" },
+          articleData: {
+            title: "No Update",
+            summary: "Summary.",
+            published_at: "2026-01-10",
+          },
+        },
+      ],
+      "https://fastdogcoding.com",
+    );
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].lastModified).toBe("2026-01-10");
+  });
+
+  it("falls back to page updatedAt for invalid article data", () => {
+    const entries = publishedSitemapEntries(
+      [
+        {
+          slug: "broken",
+          parentSlug: "writing",
+          updatedAt,
+          status: "published",
+          parent: { status: "published" },
+          articleData: { title: "Broken" },
+        },
+      ],
+      "https://fastdogcoding.com",
+    );
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].lastModified).toBe(updatedAt);
+  });
+
+  it("keeps page updatedAt for non-article pages", () => {
+    const entries = publishedSitemapEntries(
+      [
+        {
+          slug: "about",
+          parentSlug: null,
+          updatedAt,
+          status: "published",
+        },
+      ],
+      "https://fastdogcoding.com",
+    );
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].lastModified).toBe(updatedAt);
+  });
 });

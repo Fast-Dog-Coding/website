@@ -16,3 +16,6 @@ export const HOME_HERO_HEADING_TEXT = HOME_HERO.heading.replaceAll(
   "\u00a0",
   " ",
 );
+
+/** Default byline when an article omits `authors` or lists none. */
+export const SITE_OWNER_NAME = "Grant Lindsay";

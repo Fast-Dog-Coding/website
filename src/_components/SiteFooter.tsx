@@ -8,21 +8,33 @@
 
 import Link from "next/link";
 import { enrichCtaSectionData } from "@/lib/cta-channels";
+import { visiblePageWhere } from "@/lib/page-visibility";
 import { prisma } from "@/lib/prisma";
 import type { CtaSectionData } from "@/types";
+
+const FIELD_NOTES_FALLBACK_LABEL = "Field Notes";
 
 export async function SiteFooter() {
   const currentYear = new Date().getFullYear();
 
-  const ctaSection = await prisma.section.findFirst({
-    where: { slug: "cta-default" },
-    select: { data: true },
-  });
+  const [ctaSection, writingPage] = await Promise.all([
+    prisma.section.findFirst({
+      where: { slug: "cta-default" },
+      select: { data: true },
+    }),
+    prisma.page.findFirst({
+      where: { slug: "writing", ...visiblePageWhere() },
+      select: { slug: true, navLabel: true },
+    }),
+  ]);
 
   const ctaData = enrichCtaSectionData(
     (ctaSection?.data as Record<string, unknown>) ?? {},
   ) as unknown as CtaSectionData;
   const channels = ctaData.channels ?? [];
+
+  const fieldNotesLabel =
+    writingPage?.navLabel?.trim() || FIELD_NOTES_FALLBACK_LABEL;
 
   return (
     <footer className="w-full border-t border-border bg-surface">
@@ -50,29 +62,39 @@ export async function SiteFooter() {
         </div>
 
         {/* Legal */}
-        <div className="flex items-center gap-4 text-sm text-secondary">
+        <div className="flex flex-col items-center gap-y-2 text-sm text-secondary sm:flex-row sm:items-center sm:gap-4">
           <span>
             &copy; {currentYear}{" "}
             <span className="text-primary">Fast Dog Coding, LLC.</span>
           </span>
-          <Link
-            href="/testimonials"
-            className="transition-colors duration-150 hover:text-accent"
-          >
-            Testimonials
-          </Link>
-          <Link
-            href="/legal"
-            className="transition-colors duration-150 hover:text-accent"
-          >
-            Legal
-          </Link>
-          <Link
-            href="/privacy"
-            className="transition-colors duration-150 hover:text-accent"
-          >
-            Privacy
-          </Link>
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 sm:contents">
+            {writingPage ? (
+              <Link
+                href="/writing"
+                className="transition-colors duration-150 hover:text-accent"
+              >
+                {fieldNotesLabel}
+              </Link>
+            ) : null}
+            <Link
+              href="/testimonials"
+              className="transition-colors duration-150 hover:text-accent"
+            >
+              Testimonials
+            </Link>
+            <Link
+              href="/legal"
+              className="transition-colors duration-150 hover:text-accent"
+            >
+              Legal
+            </Link>
+            <Link
+              href="/privacy"
+              className="transition-colors duration-150 hover:text-accent"
+            >
+              Privacy
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

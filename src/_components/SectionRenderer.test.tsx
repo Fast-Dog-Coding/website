@@ -1,7 +1,19 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionRenderer } from "./SectionRenderer";
 import type { SectionRecord } from "@/types";
+
+vi.mock("@/_components/sections/WritingGrid", () => ({
+  WritingGrid: ({ data }: { data: Record<string, unknown> }) => (
+    <h2>Writing grid for {String(data.parent_slug)}</h2>
+  ),
+}));
+
+vi.mock("@/_components/sections/WritingTeaser", () => ({
+  WritingTeaser: ({ data }: { data: Record<string, unknown> }) => (
+    <h2>Writing teaser for {String(data.parent_slug)}</h2>
+  ),
+}));
 
 const baseSection = {
   slug: null,
@@ -31,6 +43,10 @@ function testimonial(
 }
 
 describe("SectionRenderer", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it("renders known section types", () => {
     render(
       <SectionRenderer
@@ -50,6 +66,76 @@ describe("SectionRenderer", () => {
     expect(
       screen.getByRole("heading", { name: "Principal Architecture" }),
     ).toBeInTheDocument();
+  });
+
+  it("renders a writing_grid section", () => {
+    render(
+      <SectionRenderer
+        sections={[
+          {
+            ...baseSection,
+            id: "writing-grid-1",
+            type: "writing_grid",
+            sortOrder: 0,
+            displayHint: null,
+            data: { parent_slug: "writing" },
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Writing grid for writing" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders a writing_teaser section", () => {
+    render(
+      <SectionRenderer
+        sections={[
+          {
+            ...baseSection,
+            id: "writing-teaser-1",
+            type: "writing_teaser",
+            sortOrder: 0,
+            displayHint: null,
+            data: { parent_slug: "writing" },
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Writing teaser for writing" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders an article section", () => {
+    render(
+      <SectionRenderer
+        sections={[
+          {
+            ...baseSection,
+            id: "article-1",
+            type: "article",
+            sortOrder: 0,
+            displayHint: null,
+            data: {
+              title: "Shipping SDUI",
+              summary: "How the site renders from the database.",
+              published_at: "2026-12-16",
+            },
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Shipping SDUI" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Shipping SDUI" }).parentElement,
+    ).toHaveTextContent("By Grant Lindsay · December 16, 2026");
   });
 
   it("groups consecutive full-mode testimonials into one grid", () => {

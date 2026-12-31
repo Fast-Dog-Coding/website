@@ -8,7 +8,14 @@
 
 export const SECTION_SUMMARY_KEYS = {
   exhibit: ["title", "lede"],
-  article: ["title", "summary", "published_at", "updated_at", "series"],
+  article: [
+    "title",
+    "summary",
+    "published_at",
+    "updated_at",
+    "series",
+    "is_featured",
+  ],
   prose: [],
 } as const satisfies Record<string, readonly string[]>;
 

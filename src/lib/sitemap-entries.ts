@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { validateArticleData } from "@/lib/article-data";
 import { canonicalPagePath } from "@/lib/page-path";
 import { isPageVisible, type PageStatus } from "@/lib/page-visibility";
 
@@ -17,6 +18,8 @@ export interface SitemapSourcePage {
   updatedAt: Date;
   status: PageStatus;
   parent?: { status: PageStatus } | null;
+  /** Raw `article` section JSONB when the page has one; never prose bodies. */
+  articleData?: unknown;
 }
 
 /**
@@ -25,6 +28,24 @@ export interface SitemapSourcePage {
  */
 export function absoluteSitemapUrl(baseUrl: string, path: string): string {
   return path === "/" ? baseUrl : `${baseUrl}${path}`;
+}
+
+/**
+ * `lastModified` for a sitemap entry: article `updated_at` or `published_at`
+ * as a `YYYY-MM-DD` string when the page has valid article data; otherwise
+ * the page row's `updatedAt`.
+ */
+function sitemapLastModified(page: SitemapSourcePage): Date | string {
+  if (page.articleData === undefined) {
+    return page.updatedAt;
+  }
+
+  const parsed = validateArticleData(page.articleData);
+  if (!parsed.ok) {
+    return page.updatedAt;
+  }
+
+  return parsed.data.updated_at ?? parsed.data.published_at;
 }
 
 /**
@@ -45,7 +66,7 @@ export function publishedSitemapEntries(
 
     entries.push({
       url: absoluteSitemapUrl(baseUrl, path),
-      lastModified: page.updatedAt,
+      lastModified: sitemapLastModified(page),
       changeFrequency: "weekly",
       priority: page.slug === "home" && page.parentSlug == null ? 1 : 0.8,
     });

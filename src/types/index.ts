@@ -25,6 +25,13 @@ export interface PagesQueryArgs {
 
 // ── Domain Types (mirror Prisma models) ──
 
+/** Parent page identity from PAGE_QUERY (no sections) */
+export interface PageParentRecord {
+  slug: string;
+  title: string;
+  navLabel: string | null;
+}
+
 /** A page record — routing shell for a URL */
 export interface PageRecord {
   id: string;
@@ -38,6 +45,8 @@ export interface PageRecord {
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
+  /** Immediate parent when nested; null or omitted for top-level pages */
+  parent?: PageParentRecord | null;
   sections: SectionRecord[];
 }
 
@@ -67,6 +76,40 @@ export interface NavPageRecord {
 }
 
 // ── Section Data Shapes ──
+
+/** Cross-post destination shown on an article header. */
+export interface CrossPost {
+  name: string;
+  url: string;
+}
+
+/** Article author. A missing `url` renders as plain text. */
+export interface Author {
+  name: string;
+  url?: string;
+}
+
+/** Series membership for an article. `total` is omitted when unknown. */
+export interface ArticleSeries {
+  slug: string;
+  name: string;
+  part: number;
+  total?: number;
+}
+
+/** Article section data (JSONB). Header fields plus card and importer metadata. */
+export interface ArticleData {
+  title: string;
+  subtitle?: string;
+  summary: string;
+  published_at: string;
+  updated_at?: string;
+  cross_posts?: CrossPost[];
+  series?: ArticleSeries;
+  authors?: Author[];
+  is_featured?: boolean;
+  reading_minutes?: number;
+}
 
 /** Exhibit section data (JSONB) */
 export interface ExhibitData {
