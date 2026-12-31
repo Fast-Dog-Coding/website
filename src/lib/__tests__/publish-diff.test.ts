@@ -166,6 +166,9 @@ describe("computePublishPlan", () => {
       "writing-grid",
     ]);
     expect(plan.placementAdds).toHaveLength(2);
+    expect(plan.placementAdds.map((item) => item.placement.id).sort()).toEqual(
+      [IDS.articlePlace, IDS.writingGridPlace].sort(),
+    );
     expect(plan.refusals).toEqual([]);
   });
 
@@ -239,6 +242,36 @@ describe("computePublishPlan", () => {
     expect(plan.placementRemovals.map((item) => item.sectionSlug)).toEqual([
       "writing-grid",
     ]);
+  });
+
+  it("does not treat a differing placement id as an update", () => {
+    const staging = snapshot({
+      pages: [homePage()],
+      sections: [homeHero()],
+      placements: [
+        placement({
+          id: IDS.homeHeroPlace,
+          pageId: IDS.home,
+          sectionId: IDS.heroHome,
+          sortOrder: 0,
+        }),
+      ],
+    });
+    const production = snapshot({
+      pages: [homePage()],
+      sections: [homeHero()],
+      placements: [
+        placement({
+          id: "00000000-0000-4000-8000-000000000299",
+          pageId: IDS.home,
+          sectionId: IDS.heroHome,
+          sortOrder: 0,
+        }),
+      ],
+    });
+    const plan = computePublishPlan(staging, production);
+    expect(plan.placementUpdates).toEqual([]);
+    expect(planHasChanges(plan)).toBe(false);
   });
 
   it("deletes an archived page and keeps a section still placed by a published page", () => {
@@ -389,6 +422,89 @@ describe("computePublishPlan", () => {
     expect(plan.refusals[0]?.message).toContain(
       "00000000-0000-4000-8000-000000000099",
     );
+  });
+
+  it("notes an out-of-scope exhibit slug conflict instead of refusing", () => {
+    const galleryChild = page({
+      id: IDS.galleryChild,
+      slug: "fast-dog",
+      parentSlug: "gallery",
+    });
+    const staging = snapshot({
+      pages: [homePage(), galleryPage(), galleryChild],
+      sections: [
+        section({
+          id: IDS.exhibit,
+          slug: "exhibit-fast-dog",
+          type: "exhibit",
+        }),
+      ],
+      placements: [
+        placement({
+          id: IDS.exhibitPlace,
+          pageId: IDS.galleryChild,
+          sectionId: IDS.exhibit,
+        }),
+      ],
+    });
+    const production = snapshot({
+      pages: [homePage(), galleryPage(), galleryChild],
+      sections: [
+        section({
+          id: "00000000-0000-4000-8000-000000000198",
+          slug: "exhibit-fast-dog",
+          type: "exhibit",
+        }),
+      ],
+      placements: [
+        placement({
+          id: IDS.exhibitPlace,
+          pageId: IDS.galleryChild,
+          sectionId: "00000000-0000-4000-8000-000000000198",
+        }),
+      ],
+    });
+    const plan = computePublishPlan(staging, production);
+    expect(plan.refusals).toEqual([]);
+    expect(plan.notes.map((item) => item.message).join("\n")).toContain(
+      "exhibit-fast-dog",
+    );
+    expect(planHasChanges(plan)).toBe(false);
+  });
+
+  it("refuses an in-scope article section slug that exists in Production with a different id", () => {
+    const staging = snapshot({
+      pages: [writingPage(), articlePage()],
+      sections: [articleSection()],
+      placements: [
+        placement({
+          id: IDS.articlePlace,
+          pageId: IDS.article,
+          sectionId: IDS.articleSection,
+        }),
+      ],
+    });
+    const production = snapshot({
+      pages: [writingPage(), articlePage()],
+      sections: [
+        section({
+          id: "00000000-0000-4000-8000-000000000197",
+          slug: "article-ai-that-doesnt-write",
+          type: "article",
+        }),
+      ],
+      placements: [
+        placement({
+          id: IDS.articlePlace,
+          pageId: IDS.article,
+          sectionId: "00000000-0000-4000-8000-000000000197",
+        }),
+      ],
+    });
+    const plan = computePublishPlan(staging, production);
+    expect(
+      plan.refusals.some((item) => item.code === "section_slug_id_conflict"),
+    ).toBe(true);
   });
 
   it("refuses a section slug that exists in Production with a different id", () => {

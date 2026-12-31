@@ -31,7 +31,7 @@ const PAGE_COMPARE_FIELDS = [
 
 const SECTION_COMPARE_FIELDS = ["slug", "type", "data"] as const;
 
-const PLACEMENT_COMPARE_FIELDS = ["id", "sortOrder", "displayHint"] as const;
+const PLACEMENT_COMPARE_FIELDS = ["sortOrder", "displayHint"] as const;
 
 function pageLabel(page: PublishPage): string {
   return page.parentSlug ? `${page.parentSlug}/${page.slug}` : page.slug;
@@ -120,59 +120,6 @@ function note(plan: PublishPlan, message: string): void {
   plan.notes.push({ message });
 }
 
-function collectIdentityRefusals(
-  plan: PublishPlan,
-  staging: PublishSnapshot,
-  production: PublishSnapshot,
-): void {
-  const productionPagesBySlug = pagesBySlug(production.pages);
-  const productionPagesById = pagesById(production.pages);
-  const productionSectionsBySlug = sectionsBySlug(production.sections);
-  const productionSectionsById = sectionsById(production.sections);
-
-  for (const page of staging.pages) {
-    const sameSlug = productionPagesBySlug.get(page.slug);
-    if (sameSlug && sameSlug.id !== page.id) {
-      refuse(
-        plan,
-        "page_slug_id_conflict",
-        `page slug ${page.slug} has Staging id ${page.id} and Production id ${sameSlug.id}`,
-      );
-    }
-    const sameId = productionPagesById.get(page.id);
-    if (sameId && sameId.slug !== page.slug) {
-      refuse(
-        plan,
-        "page_slug_change",
-        `page id ${page.id} changed slug from ${sameId.slug} to ${page.slug}`,
-      );
-    }
-  }
-
-  for (const section of staging.sections) {
-    if (!section.slug) continue;
-    const sameSlug = productionSectionsBySlug.get(section.slug);
-    if (sameSlug && sameSlug.id !== section.id) {
-      refuse(
-        plan,
-        "section_slug_id_conflict",
-        `section slug ${section.slug} has Staging id ${section.id} and Production id ${sameSlug.id}`,
-      );
-    }
-    const sameId = productionSectionsById.get(section.id);
-    if (sameId?.slug && sameId.slug !== section.slug) {
-      const conflict = productionSectionsBySlug.get(section.slug);
-      if (conflict && conflict.id !== section.id) {
-        refuse(
-          plan,
-          "section_slug_id_conflict",
-          `section slug ${section.slug} has Staging id ${section.id} and Production id ${conflict.id}`,
-        );
-      }
-    }
-  }
-}
-
 function inScopeUnion(
   staging: PublishSnapshot,
   production: PublishSnapshot,
@@ -192,6 +139,144 @@ function inScopeUnion(
     productionIds,
     ids: new Set([...stagingIds, ...productionIds]),
   };
+}
+
+function pageIdentityInScope(
+  page: PublishPage | undefined,
+  staging: PublishSnapshot,
+  production: PublishSnapshot,
+  scopeIds: Set<string>,
+): boolean {
+  if (!page) return false;
+  if (scopeIds.has(page.id)) return true;
+  return (
+    isPublishOwnedPage(page, staging.pages) ||
+    isPublishOwnedPage(page, production.pages)
+  );
+}
+
+function sectionsPlacedOnInScopePages(
+  staging: PublishSnapshot,
+  production: PublishSnapshot,
+  scope: { stagingIds: Set<string>; productionIds: Set<string> },
+): Set<string> {
+  const ids = new Set<string>();
+  const stagingPages = pagesById(staging.pages);
+  const productionPages = pagesById(production.pages);
+
+  for (const placement of staging.placements) {
+    const page = stagingPages.get(placement.pageId);
+    if (
+      page &&
+      (scope.stagingIds.has(page.id) || isPublishOwnedPage(page, staging.pages))
+    ) {
+      ids.add(placement.sectionId);
+    }
+  }
+
+  for (const placement of production.placements) {
+    const page = productionPages.get(placement.pageId);
+    if (
+      page &&
+      (scope.productionIds.has(page.id) ||
+        isPublishOwnedPage(page, production.pages))
+    ) {
+      ids.add(placement.sectionId);
+    }
+  }
+
+  return ids;
+}
+
+function reportIdentityIssue(
+  plan: PublishPlan,
+  inScope: boolean,
+  code: string,
+  message: string,
+): void {
+  if (inScope) {
+    refuse(plan, code, message);
+    return;
+  }
+  note(plan, `out-of-scope ${message}`);
+}
+
+function collectIdentityRefusals(
+  plan: PublishPlan,
+  staging: PublishSnapshot,
+  production: PublishSnapshot,
+  scope: {
+    stagingIds: Set<string>;
+    productionIds: Set<string>;
+    ids: Set<string>;
+  },
+): void {
+  const productionPagesBySlug = pagesBySlug(production.pages);
+  const productionPagesById = pagesById(production.pages);
+  const productionSectionsBySlug = sectionsBySlug(production.sections);
+  const productionSectionsById = sectionsById(production.sections);
+  const identitySectionIds = sectionsPlacedOnInScopePages(
+    staging,
+    production,
+    scope,
+  );
+
+  for (const page of staging.pages) {
+    const sameSlug = productionPagesBySlug.get(page.slug);
+    if (sameSlug && sameSlug.id !== page.id) {
+      const inScope =
+        pageIdentityInScope(page, staging, production, scope.ids) ||
+        pageIdentityInScope(sameSlug, staging, production, scope.ids);
+      reportIdentityIssue(
+        plan,
+        inScope,
+        "page_slug_id_conflict",
+        `page slug ${page.slug} has Staging id ${page.id} and Production id ${sameSlug.id}`,
+      );
+    }
+    const sameId = productionPagesById.get(page.id);
+    if (sameId && sameId.slug !== page.slug) {
+      const inScope =
+        pageIdentityInScope(page, staging, production, scope.ids) ||
+        pageIdentityInScope(sameId, staging, production, scope.ids);
+      reportIdentityIssue(
+        plan,
+        inScope,
+        "page_slug_change",
+        `page id ${page.id} changed slug from ${sameId.slug} to ${page.slug}`,
+      );
+    }
+  }
+
+  for (const section of staging.sections) {
+    if (!section.slug) continue;
+    const sameSlug = productionSectionsBySlug.get(section.slug);
+    const sameId = productionSectionsById.get(section.id);
+    const inScope =
+      identitySectionIds.has(section.id) ||
+      (sameSlug !== undefined && identitySectionIds.has(sameSlug.id)) ||
+      (sameId !== undefined && identitySectionIds.has(sameId.id));
+
+    if (sameSlug && sameSlug.id !== section.id) {
+      reportIdentityIssue(
+        plan,
+        inScope,
+        "section_slug_id_conflict",
+        `section slug ${section.slug} has Staging id ${section.id} and Production id ${sameSlug.id}`,
+      );
+    }
+    if (sameId?.slug && sameId.slug !== section.slug) {
+      const conflict = productionSectionsBySlug.get(section.slug);
+      if (conflict && conflict.id !== section.id) {
+        reportIdentityIssue(
+          plan,
+          inScope,
+          "section_slug_id_conflict",
+          `section slug ${section.slug} has Staging id ${section.id} and Production id ${conflict.id}`,
+        );
+      }
+    }
+  }
 }
 
 function noteOutOfScopePages(
@@ -322,9 +407,8 @@ export function computePublishPlan(
     return plan;
   }
 
-  collectIdentityRefusals(plan, staging, production);
-
   const scope = inScopeUnion(staging, production);
+  collectIdentityRefusals(plan, staging, production, scope);
   noteOutOfScopePages(plan, staging, production, scope.ids);
 
   const stagingPagesById = pagesById(staging.pages);
