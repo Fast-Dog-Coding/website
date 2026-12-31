@@ -13,6 +13,7 @@ describe("SECTION_SUMMARY_KEYS", () => {
       "published_at",
       "updated_at",
       "series",
+      "is_featured",
     ]);
     expect(SECTION_SUMMARY_KEYS.prose).toEqual([]);
   });
@@ -54,6 +55,7 @@ describe("summarizeSectionData", () => {
       published_at: "2026-01-01",
       updated_at: "2026-02-01",
       series: "architecture",
+      is_featured: true,
     });
   });
 

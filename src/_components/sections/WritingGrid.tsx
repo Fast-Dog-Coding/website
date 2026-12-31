@@ -5,8 +5,8 @@
  * article cards. Card fields come from the `article` summary on each child.
  */
 
+import { WritingCardItem } from "@/_components/sections/WritingCardItem";
 import { Card } from "@/_components/ui/Card";
-import { formatCalendarDate, seriesLabel } from "@/lib/article-data";
 import { gqlFetch } from "@/lib/gql/fetch";
 import { PAGES_SUMMARY_QUERY } from "@/lib/gql/queries";
 import { writingCards } from "@/lib/writing-list";
@@ -48,30 +48,7 @@ export async function WritingGrid({
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           {cards.map((card) => (
             <Card key={card.href} href={card.href}>
-              <div className="flex flex-col gap-4">
-                {card.series && (
-                  <p className="text-sm text-secondary">
-                    {card.series.name} · {seriesLabel(card.series)}
-                  </p>
-                )}
-                <h3 className="text-2xl font-semibold text-primary">
-                  {card.title}
-                </h3>
-                <p className="text-base text-secondary">{card.summary}</p>
-                <p className="text-sm text-secondary">
-                  <time dateTime={card.published_at}>
-                    {formatCalendarDate(card.published_at)}
-                  </time>
-                  {card.updated_at && (
-                    <>
-                      {" · Updated "}
-                      <time dateTime={card.updated_at}>
-                        {formatCalendarDate(card.updated_at)}
-                      </time>
-                    </>
-                  )}
-                </p>
-              </div>
+              <WritingCardItem card={card} />
             </Card>
           ))}
         </div>
