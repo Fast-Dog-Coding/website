@@ -130,6 +130,17 @@ npm run import:article -- ./shipping-sdui.md --target production --write --yes-p
 
 After a write, cached pages may need `npm run revalidate`. The importer does not revalidate.
 
+## Publish
+
+Publish copies published content from Staging to Production. Staging is the source of truth. This release is dry run only: the command reads both databases, checks that the schemas match, and prints the plan. It writes nothing.
+
+```bash
+npm run publish:content -- --dry-run
+npm run publish:content -- --dry-run --json
+```
+
+Set `STAGING_DATABASE_URL` and `PRODUCTION_DATABASE_URL`. The command does not fall back to `DATABASE_URL`. `--dry-run` is required until the write path lands.
+
 ## Testing
 
 Vitest covers GraphQL resolvers and `SectionRenderer` grouping logic. Tests run without a database connection.

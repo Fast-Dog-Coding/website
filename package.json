@@ -34,6 +34,7 @@
     "db:seed": "prisma db seed",
     "sync:db": "tsx scripts/sync-resume.ts",
     "import:article": "tsx scripts/import-article.ts",
+    "publish:content": "tsx scripts/publish-content.ts",
     "revalidate": "tsx scripts/revalidate.ts",
     "postinstall": "prisma generate",
     "prepare": "husky",
