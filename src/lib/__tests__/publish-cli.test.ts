@@ -40,18 +40,26 @@ function ioWithSnapshots(
 }
 
 describe("runPublishCli", () => {
-  it("requires --dry-run because the write path is not built yet", async () => {
+  it("refuses --write because the write path is not built yet", async () => {
     const { io, errors, readSnapshot } = ioWithSnapshots();
-    const code = await runPublishCli([], io);
+    const code = await runPublishCli(["--write"], io);
     expect(code).toBe(1);
-    expect(errors[0]).toBe("the write path is not built yet; pass --dry-run");
+    expect(errors[0]).toBe("the write path is not built yet");
     expect(readSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("defaults to a dry run and ignores --dry-run", async () => {
+    const { io, logs, readSnapshot } = ioWithSnapshots();
+    const code = await runPublishCli(["--dry-run"], io);
+    expect(code).toBe(0);
+    expect(readSnapshot).toHaveBeenCalledTimes(2);
+    expect(logs.join("\n")).toContain("No changes.");
   });
 
   it("fails when STAGING_DATABASE_URL is missing and does not fall back", async () => {
     const connect = vi.fn();
     const errors: string[] = [];
-    const code = await runPublishCli(["--dry-run"], {
+    const code = await runPublishCli([], {
       env: {
         DATABASE_URL: STAGING_URL,
         PRODUCTION_DATABASE_URL: PRODUCTION_URL,
@@ -69,7 +77,7 @@ describe("runPublishCli", () => {
 
   it("fails when PRODUCTION_DATABASE_URL is missing", async () => {
     const errors: string[] = [];
-    const code = await runPublishCli(["--dry-run"], {
+    const code = await runPublishCli([], {
       env: { STAGING_DATABASE_URL: STAGING_URL },
       readSnapshot: vi.fn(),
       log: () => undefined,
@@ -83,7 +91,7 @@ describe("runPublishCli", () => {
 
   it("fails when both URLs point at the same host and database", async () => {
     const errors: string[] = [];
-    const code = await runPublishCli(["--dry-run"], {
+    const code = await runPublishCli([], {
       env: {
         STAGING_DATABASE_URL: STAGING_URL,
         PRODUCTION_DATABASE_URL:
@@ -103,7 +111,7 @@ describe("runPublishCli", () => {
 
   it("prints host and database only, then the plan, and exits 0", async () => {
     const { io, logs, readSnapshot } = ioWithSnapshots();
-    const code = await runPublishCli(["--dry-run"], io);
+    const code = await runPublishCli([], io);
     expect(code).toBe(0);
     expect(readSnapshot).toHaveBeenCalledTimes(2);
     expect(logs[0]).toBe("Staging: staging.example/fdc_staging");
@@ -127,14 +135,14 @@ describe("runPublishCli", () => {
       ],
     });
     const { io, logs } = ioWithSnapshots(staging, production);
-    const code = await runPublishCli(["--dry-run"], io);
+    const code = await runPublishCli([], io);
     expect(code).toBe(2);
     expect(logs.join("\n")).toContain("schema fingerprint mismatch");
   });
 
   it("prints JSON when --json is set", async () => {
     const { io, logs } = ioWithSnapshots();
-    const code = await runPublishCli(["--dry-run", "--json"], io);
+    const code = await runPublishCli(["--json"], io);
     expect(code).toBe(0);
     const jsonLine = logs.find((line) => line.startsWith("{"));
     expect(jsonLine).toBeDefined();

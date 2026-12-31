@@ -1,11 +1,11 @@
 /**
- * Print the read-only Publish plan from Staging to Production.
+ * Print the Publish plan from Staging to Production.
  *
- *   npm run publish:content -- --dry-run
- *   npm run publish:content -- --dry-run --json
+ *   npm run publish:content
+ *   npm run publish:content -- --json
  *
- * Reads only STAGING_DATABASE_URL and PRODUCTION_DATABASE_URL.
- * This release is dry run only.
+ * Dry run is the default. Reads only STAGING_DATABASE_URL and
+ * PRODUCTION_DATABASE_URL. This release is dry run only.
  */
 
 import "dotenv/config";

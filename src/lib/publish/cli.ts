@@ -1,8 +1,8 @@
 /**
- * CLI wiring for the read-only Publish planner.
+ * CLI wiring for the Publish planner.
  *
- * `--dry-run` is required in this release. The write path is not built
- * yet. The CLI reads only `STAGING_DATABASE_URL` and
+ * Dry run is the default. `--write` is not built yet. `--dry-run` is
+ * accepted and ignored. The CLI reads only `STAGING_DATABASE_URL` and
  * `PRODUCTION_DATABASE_URL`.
  */
 
@@ -21,7 +21,7 @@ import {
 } from "./url";
 
 export interface PublishCliArgs {
-  dryRun: boolean;
+  write: boolean;
   json: boolean;
 }
 
@@ -45,12 +45,15 @@ function fail(message: string): never {
 
 /** Parse Publish argv (without `node` and the script path). */
 export function parsePublishArgs(argv: string[]): PublishCliArgs {
-  let dryRun = false;
+  let write = false;
   let json = false;
 
   for (const arg of argv) {
     if (arg === "--dry-run") {
-      dryRun = true;
+      continue;
+    }
+    if (arg === "--write") {
+      write = true;
       continue;
     }
     if (arg === "--json") {
@@ -63,7 +66,7 @@ export function parsePublishArgs(argv: string[]): PublishCliArgs {
     fail(`unexpected argument: ${arg}`);
   }
 
-  return { dryRun, json };
+  return { write, json };
 }
 
 function requiredUrl(
@@ -91,8 +94,8 @@ export async function runPublishCli(
 ): Promise<number> {
   try {
     const args = parsePublishArgs(argv);
-    if (!args.dryRun) {
-      fail("the write path is not built yet; pass --dry-run");
+    if (args.write) {
+      fail("the write path is not built yet");
     }
 
     const stagingUrl = requiredUrl(io.env, "STAGING_DATABASE_URL");

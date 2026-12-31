@@ -1,11 +1,14 @@
 /**
  * Pure Publish planner. Compares two snapshots and returns the ordered
  * plan T3.2 will execute. No I/O.
+ *
+ * Every page is in scope. Every section is Publish-owned. Pages are
+ * deleted only when Staging marks them archived. Sections are deleted
+ * only when this run removes their last published placement.
  */
 
 import { isDeepStrictEqual } from "node:util";
 import { compareFingerprints, formatFingerprintDiffs } from "./fingerprint";
-import { isPublishOwnedPage, isResumeOwnedSection } from "./scope";
 import {
   emptyPublishPlan,
   type PagePlanItem,
@@ -103,13 +106,6 @@ function changedPlacementColumns(
   return changed;
 }
 
-function pageContentDiffers(
-  staging: PublishPage,
-  production: PublishPage,
-): boolean {
-  return changedPageColumns(staging, production).length > 0;
-}
-
 function refuse(plan: PublishPlan, code: string, message: string): void {
   if (plan.refusals.some((item) => item.message === message)) return;
   plan.refusals.push({ code, message });
@@ -120,128 +116,47 @@ function note(plan: PublishPlan, message: string): void {
   plan.notes.push({ message });
 }
 
-function inScopeUnion(
-  staging: PublishSnapshot,
-  production: PublishSnapshot,
-): { stagingIds: Set<string>; productionIds: Set<string>; ids: Set<string> } {
-  const stagingIds = new Set(
-    staging.pages
-      .filter((page) => isPublishOwnedPage(page, staging.pages))
-      .map((page) => page.id),
-  );
-  const productionIds = new Set(
-    production.pages
-      .filter((page) => isPublishOwnedPage(page, production.pages))
-      .map((page) => page.id),
-  );
-  return {
-    stagingIds,
-    productionIds,
-    ids: new Set([...stagingIds, ...productionIds]),
-  };
+function pageWouldBeWritten(page: PublishPage): boolean {
+  return page.status === "published" || page.status === "archived";
 }
 
-function pageIdentityInScope(
-  page: PublishPage | undefined,
-  staging: PublishSnapshot,
-  production: PublishSnapshot,
-  scopeIds: Set<string>,
-): boolean {
-  if (!page) return false;
-  if (scopeIds.has(page.id)) return true;
-  return (
-    isPublishOwnedPage(page, staging.pages) ||
-    isPublishOwnedPage(page, production.pages)
-  );
-}
-
-function sectionsPlacedOnInScopePages(
-  staging: PublishSnapshot,
-  production: PublishSnapshot,
-  scope: { stagingIds: Set<string>; productionIds: Set<string> },
+function sectionsPlacedOnPublishedPages(
+  snapshot: PublishSnapshot,
 ): Set<string> {
+  const pages = pagesById(snapshot.pages);
   const ids = new Set<string>();
-  const stagingPages = pagesById(staging.pages);
-  const productionPages = pagesById(production.pages);
-
-  for (const placement of staging.placements) {
-    const page = stagingPages.get(placement.pageId);
-    if (
-      page &&
-      (scope.stagingIds.has(page.id) || isPublishOwnedPage(page, staging.pages))
-    ) {
-      ids.add(placement.sectionId);
-    }
+  for (const placement of snapshot.placements) {
+    const page = pages.get(placement.pageId);
+    if (page?.status === "published") ids.add(placement.sectionId);
   }
-
-  for (const placement of production.placements) {
-    const page = productionPages.get(placement.pageId);
-    if (
-      page &&
-      (scope.productionIds.has(page.id) ||
-        isPublishOwnedPage(page, production.pages))
-    ) {
-      ids.add(placement.sectionId);
-    }
-  }
-
   return ids;
-}
-
-function reportIdentityIssue(
-  plan: PublishPlan,
-  inScope: boolean,
-  code: string,
-  message: string,
-): void {
-  if (inScope) {
-    refuse(plan, code, message);
-    return;
-  }
-  note(plan, `out-of-scope ${message}`);
 }
 
 function collectIdentityRefusals(
   plan: PublishPlan,
   staging: PublishSnapshot,
   production: PublishSnapshot,
-  scope: {
-    stagingIds: Set<string>;
-    productionIds: Set<string>;
-    ids: Set<string>;
-  },
 ): void {
   const productionPagesBySlug = pagesBySlug(production.pages);
   const productionPagesById = pagesById(production.pages);
   const productionSectionsBySlug = sectionsBySlug(production.sections);
   const productionSectionsById = sectionsById(production.sections);
-  const identitySectionIds = sectionsPlacedOnInScopePages(
-    staging,
-    production,
-    scope,
-  );
+  const identitySectionIds = sectionsPlacedOnPublishedPages(staging);
 
   for (const page of staging.pages) {
+    if (!pageWouldBeWritten(page)) continue;
     const sameSlug = productionPagesBySlug.get(page.slug);
     if (sameSlug && sameSlug.id !== page.id) {
-      const inScope =
-        pageIdentityInScope(page, staging, production, scope.ids) ||
-        pageIdentityInScope(sameSlug, staging, production, scope.ids);
-      reportIdentityIssue(
+      refuse(
         plan,
-        inScope,
         "page_slug_id_conflict",
         `page slug ${page.slug} has Staging id ${page.id} and Production id ${sameSlug.id}`,
       );
     }
     const sameId = productionPagesById.get(page.id);
     if (sameId && sameId.slug !== page.slug) {
-      const inScope =
-        pageIdentityInScope(page, staging, production, scope.ids) ||
-        pageIdentityInScope(sameId, staging, production, scope.ids);
-      reportIdentityIssue(
+      refuse(
         plan,
-        inScope,
         "page_slug_change",
         `page id ${page.id} changed slug from ${sameId.slug} to ${page.slug}`,
       );
@@ -250,75 +165,27 @@ function collectIdentityRefusals(
 
   for (const section of staging.sections) {
     if (!section.slug) continue;
+    if (!identitySectionIds.has(section.id)) continue;
     const sameSlug = productionSectionsBySlug.get(section.slug);
-    const sameId = productionSectionsById.get(section.id);
-    const inScope =
-      identitySectionIds.has(section.id) ||
-      (sameSlug !== undefined && identitySectionIds.has(sameSlug.id)) ||
-      (sameId !== undefined && identitySectionIds.has(sameId.id));
-
     if (sameSlug && sameSlug.id !== section.id) {
-      reportIdentityIssue(
+      refuse(
         plan,
-        inScope,
         "section_slug_id_conflict",
         `section slug ${section.slug} has Staging id ${section.id} and Production id ${sameSlug.id}`,
       );
     }
+    const sameId = productionSectionsById.get(section.id);
     if (sameId?.slug && sameId.slug !== section.slug) {
       const conflict = productionSectionsBySlug.get(section.slug);
       if (conflict && conflict.id !== section.id) {
-        reportIdentityIssue(
+        refuse(
           plan,
-          inScope,
           "section_slug_id_conflict",
           `section slug ${section.slug} has Staging id ${section.id} and Production id ${conflict.id}`,
         );
       }
     }
   }
-}
-
-function noteOutOfScopePages(
-  plan: PublishPlan,
-  staging: PublishSnapshot,
-  production: PublishSnapshot,
-  inScopeIds: Set<string>,
-): void {
-  const productionById = pagesById(production.pages);
-  const stagingById = pagesById(staging.pages);
-  const noted = new Set<string>();
-
-  for (const page of staging.pages) {
-    if (inScopeIds.has(page.id) || isPublishOwnedPage(page, staging.pages)) {
-      continue;
-    }
-    const other = productionById.get(page.id);
-    if (!other || pageContentDiffers(page, other)) {
-      noted.add(page.slug);
-    }
-  }
-
-  for (const page of production.pages) {
-    if (inScopeIds.has(page.id) || isPublishOwnedPage(page, production.pages)) {
-      continue;
-    }
-    if (!stagingById.has(page.id)) {
-      noted.add(page.slug);
-    }
-  }
-
-  for (const slug of [...noted].sort()) {
-    note(plan, `out-of-scope page ${slug} differs`);
-  }
-}
-
-function writingDescendant(
-  page: PublishPage,
-  pages: readonly PublishPage[],
-): boolean {
-  if (page.slug === "writing") return false;
-  return isPublishOwnedPage(page, pages) && page.slug !== "home";
 }
 
 function placementsForPage(
@@ -407,9 +274,7 @@ export function computePublishPlan(
     return plan;
   }
 
-  const scope = inScopeUnion(staging, production);
-  collectIdentityRefusals(plan, staging, production, scope);
-  noteOutOfScopePages(plan, staging, production, scope.ids);
+  collectIdentityRefusals(plan, staging, production);
 
   const stagingPagesById = pagesById(staging.pages);
   const productionPagesById = pagesById(production.pages);
@@ -418,13 +283,8 @@ export function computePublishPlan(
   const stagingSectionsById = sectionsById(staging.sections);
 
   for (const productionPage of production.pages) {
-    if (!scope.productionIds.has(productionPage.id)) continue;
     if (!stagingPagesById.has(productionPage.id)) {
-      refuse(
-        plan,
-        "in_scope_missing_from_staging",
-        `in-scope page ${pageLabel(productionPage)} exists in Production and is missing from Staging`,
-      );
+      note(plan, `page ${pageLabel(productionPage)} exists only in Production`);
     }
   }
 
@@ -432,7 +292,6 @@ export function computePublishPlan(
   const archivedStagingPages: PublishPage[] = [];
 
   for (const page of staging.pages) {
-    if (!scope.stagingIds.has(page.id)) continue;
     if (page.status === "draft") continue;
     if (page.status === "archived") {
       archivedStagingPages.push(page);
@@ -440,7 +299,7 @@ export function computePublishPlan(
     }
     publishedStagingPages.push(page);
 
-    if (writingDescendant(page, staging.pages) && page.parentSlug) {
+    if (page.parentSlug) {
       const parent = stagingPagesBySlug.get(page.parentSlug);
       if (!parent || parent.status !== "published") {
         refuse(
@@ -510,12 +369,22 @@ export function computePublishPlan(
     }
   }
 
+  const publishedSectionIds = sectionsPlacedOnPublishedPages(staging);
+  for (const section of staging.sections) {
+    if (publishedSectionIds.has(section.id)) continue;
+    note(
+      plan,
+      `section ${sectionLabel(section)} is not placed on a published page`,
+    );
+  }
+
   const sectionCreates: SectionPlanItem[] = [];
   const sectionUpdates: SectionPlanItem[] = [];
   const seenSectionWrites = new Set<string>();
   const placementAdds: PlacementPlanItem[] = [];
   const placementUpdates: PlacementPlanItem[] = [];
   const placementRemovals: PlacementPlanItem[] = [];
+  const sectionsTouchedByRun = new Set<string>();
 
   for (const page of publishedStagingPages) {
     const stagingPlacements = placementsForPage(staging.placements, page.id);
@@ -542,22 +411,8 @@ export function computePublishPlan(
         continue;
       }
 
-      const resumeOwned = isResumeOwnedSection(
-        stagingSection,
-        staging,
-        production,
-      );
       const productionSection = productionSectionsById.get(stagingSection.id);
-
-      if (resumeOwned) {
-        if (!productionSection) {
-          refuse(
-            plan,
-            "resume_section_missing",
-            `resume-sync section ${sectionLabel(stagingSection)} is placed on ${pageLabel(page)} and is missing from Production`,
-          );
-        }
-      } else if (!seenSectionWrites.has(stagingSection.id)) {
+      if (!seenSectionWrites.has(stagingSection.id)) {
         seenSectionWrites.add(stagingSection.id);
         if (!productionSection) {
           sectionCreates.push({ section: stagingSection });
@@ -593,6 +448,7 @@ export function computePublishPlan(
 
     for (const placement of productionPlacements) {
       if (stagingKeys.has(placementKey(placement))) continue;
+      sectionsTouchedByRun.add(placement.sectionId);
       const productionSection = productionSectionsById.get(placement.sectionId);
       const stagingSection = stagingSectionsById.get(placement.sectionId);
       placementRemovals.push({
@@ -600,6 +456,12 @@ export function computePublishPlan(
         pageSlug: page.slug,
         sectionSlug: stagingSection?.slug ?? productionSection?.slug ?? null,
       });
+    }
+  }
+
+  for (const page of pageDeletes) {
+    for (const placement of placementsForPage(production.placements, page.id)) {
+      sectionsTouchedByRun.add(placement.sectionId);
     }
   }
 
@@ -614,7 +476,6 @@ export function computePublishPlan(
     remainingPublished.set(page.id, page);
   }
   for (const page of staging.pages) {
-    if (!scope.stagingIds.has(page.id)) continue;
     if (page.status === "draft") {
       const existing = productionPagesById.get(page.id);
       if (existing?.status === "published") {
@@ -629,11 +490,11 @@ export function computePublishPlan(
   }
 
   const remainingPlacements: PublishPlacement[] = [];
-  const publishedInScopeIds = new Set(
+  const publishedStagingIds = new Set(
     publishedStagingPages.map((page) => page.id),
   );
   for (const placement of production.placements) {
-    if (publishedInScopeIds.has(placement.pageId)) continue;
+    if (publishedStagingIds.has(placement.pageId)) continue;
     if (deletedPageIds.has(placement.pageId)) continue;
     remainingPlacements.push(placement);
   }
@@ -650,21 +511,25 @@ export function computePublishPlan(
 
   const sectionDeletes: SectionPlanItem[] = [];
   for (const section of production.sections) {
-    if (placedByPublished.has(section.id)) continue;
-    const stagingSection = stagingSectionsById.get(section.id) ?? section;
-    if (isResumeOwnedSection(stagingSection, staging, production)) continue;
-    const ownedByPublish =
-      staging.placements.some((placement) => {
-        if (placement.sectionId !== section.id) return false;
-        const page = stagingPagesById.get(placement.pageId);
-        return page !== undefined && scope.stagingIds.has(page.id);
-      }) ||
-      production.placements.some((placement) => {
-        if (placement.sectionId !== section.id) return false;
-        const page = productionPagesById.get(placement.pageId);
-        return page !== undefined && scope.productionIds.has(page.id);
-      });
-    if (!ownedByPublish) continue;
+    const productionOnly = !stagingSectionsById.has(section.id);
+    if (placedByPublished.has(section.id)) {
+      if (productionOnly) {
+        note(
+          plan,
+          `section ${sectionLabel(section)} exists only in Production`,
+        );
+      }
+      continue;
+    }
+    if (!sectionsTouchedByRun.has(section.id)) {
+      if (productionOnly) {
+        note(
+          plan,
+          `section ${sectionLabel(section)} exists only in Production`,
+        );
+      }
+      continue;
+    }
     sectionDeletes.push({
       section: stagingSectionsById.get(section.id) ?? section,
     });
