@@ -44,7 +44,7 @@ export function asPublishQueryResult<T>(result: {
 export const SNAPSHOT_BEGIN_SQL =
   "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY";
 
-const PAGES_SQL = `
+export const PAGES_SQL = `
 SELECT
   id,
   slug,
@@ -55,20 +55,20 @@ SELECT
   is_nav,
   nav_label,
   sort_order,
-  created_at,
-  updated_at
+  created_at::text AS created_at,
+  updated_at::text AS updated_at
 FROM pages
 ORDER BY slug
 `.trim();
 
-const SECTIONS_SQL = `
+export const SECTIONS_SQL = `
 SELECT
   id,
   slug,
   type,
   data,
-  created_at,
-  updated_at
+  created_at::text AS created_at,
+  updated_at::text AS updated_at
 FROM sections
 ORDER BY slug NULLS LAST, id
 `.trim();
@@ -94,8 +94,8 @@ interface PageRow {
   is_nav: boolean;
   nav_label: string | null;
   sort_order: number;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface SectionRow {
@@ -103,8 +103,8 @@ interface SectionRow {
   slug: string | null;
   type: string;
   data: unknown;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface PlacementRow {
@@ -113,11 +113,6 @@ interface PlacementRow {
   section_id: string;
   sort_order: number;
   display_hint: string | null;
-}
-
-function isoTimestamp(value: Date | string): string {
-  if (value instanceof Date) return value.toISOString();
-  return new Date(value).toISOString();
 }
 
 export function mapPageRow(row: PageRow): PublishPage {
@@ -131,8 +126,8 @@ export function mapPageRow(row: PageRow): PublishPage {
     isNav: row.is_nav,
     navLabel: row.nav_label,
     sortOrder: row.sort_order,
-    createdAt: isoTimestamp(row.created_at),
-    updatedAt: isoTimestamp(row.updated_at),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -142,8 +137,8 @@ export function mapSectionRow(row: SectionRow): PublishSection {
     slug: row.slug,
     type: row.type,
     data: row.data,
-    createdAt: isoTimestamp(row.created_at),
-    updatedAt: isoTimestamp(row.updated_at),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
