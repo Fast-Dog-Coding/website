@@ -6,7 +6,7 @@
  * point-in-time view. This module never writes.
  */
 
-import { Pool, type PoolClient } from "pg";
+import { Pool } from "pg";
 import { pgPoolConfig } from "@/lib/pg-config";
 import {
   FINGERPRINT_SQL,
@@ -20,6 +20,26 @@ import type {
   PublishSection,
   PublishSnapshot,
 } from "./types";
+
+/** Minimal query client used by snapshot reads and the write executor. */
+export interface PublishQueryResult<T = Record<string, unknown>> {
+  rows: T[];
+  rowCount: number | null;
+}
+
+export interface PublishQueryClient {
+  query<T = Record<string, unknown>>(
+    text: string,
+    params?: readonly unknown[],
+  ): Promise<PublishQueryResult<T>>;
+}
+
+export function asPublishQueryResult<T>(result: {
+  rows: unknown[];
+  rowCount: number | null;
+}): PublishQueryResult<T> {
+  return result as PublishQueryResult<T>;
+}
 
 export const SNAPSHOT_BEGIN_SQL =
   "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY";
@@ -137,22 +157,30 @@ export function mapPlacementRow(row: PlacementRow): PublishPlacement {
   };
 }
 
+/** Read pages, sections, placements, and the fingerprint on an open client. */
+export async function readPublishSnapshotFromClient(
+  client: PublishQueryClient,
+): Promise<PublishSnapshot> {
+  const pages = await client.query<PageRow>(PAGES_SQL);
+  const sections = await client.query<SectionRow>(SECTIONS_SQL);
+  const placements = await client.query<PlacementRow>(PLACEMENTS_SQL);
+  const fingerprint = await client.query<FingerprintRow>(FINGERPRINT_SQL);
+  return {
+    pages: pages.rows.map(mapPageRow),
+    sections: sections.rows.map(mapSectionRow),
+    placements: placements.rows.map(mapPlacementRow),
+    fingerprint: fingerprintFromRows(fingerprint.rows),
+  };
+}
+
 async function readSnapshotFromClient(
-  client: PoolClient,
+  client: PublishQueryClient,
 ): Promise<PublishSnapshot> {
   await client.query(SNAPSHOT_BEGIN_SQL);
   try {
-    const pages = await client.query<PageRow>(PAGES_SQL);
-    const sections = await client.query<SectionRow>(SECTIONS_SQL);
-    const placements = await client.query<PlacementRow>(PLACEMENTS_SQL);
-    const fingerprint = await client.query<FingerprintRow>(FINGERPRINT_SQL);
+    const snapshot = await readPublishSnapshotFromClient(client);
     await client.query("COMMIT");
-    return {
-      pages: pages.rows.map(mapPageRow),
-      sections: sections.rows.map(mapSectionRow),
-      placements: placements.rows.map(mapPlacementRow),
-      fingerprint: fingerprintFromRows(fingerprint.rows),
-    };
+    return snapshot;
   } catch (error: unknown) {
     try {
       await client.query("ROLLBACK");
@@ -168,11 +196,17 @@ export async function readPublishSnapshot(
   connectionString: string,
 ): Promise<PublishSnapshot> {
   const pool = new Pool(pgPoolConfig(connectionString));
-  const client = await pool.connect();
+  const pooled = await pool.connect();
+  const client: PublishQueryClient = {
+    query: async (text, params) => {
+      const result = await pooled.query(text, params ? [...params] : undefined);
+      return asPublishQueryResult(result);
+    },
+  };
   try {
     return await readSnapshotFromClient(client);
   } finally {
-    client.release();
+    pooled.release();
     await pool.end();
   }
 }
