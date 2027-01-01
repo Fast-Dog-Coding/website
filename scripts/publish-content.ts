@@ -1,11 +1,14 @@
 /**
- * Print the Publish plan from Staging to Production.
+ * Publish content from Staging to Production.
  *
  *   npm run publish:content
  *   npm run publish:content -- --json
+ *   npm run publish:content -- --write
+ *   npm run publish:content -- --write --skip-revalidate
  *
- * Dry run is the default. Reads only STAGING_DATABASE_URL and
- * PRODUCTION_DATABASE_URL. This release is dry run only.
+ * Dry run is the default. `--write` applies the plan. Reads
+ * STAGING_DATABASE_URL and PRODUCTION_DATABASE_URL. A write that
+ * revalidates also needs REVALIDATION_SECRET.
  */
 
 import "dotenv/config";

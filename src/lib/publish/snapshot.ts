@@ -6,7 +6,7 @@
  * point-in-time view. This module never writes.
  */
 
-import { Pool, type PoolClient } from "pg";
+import { Pool } from "pg";
 import { pgPoolConfig } from "@/lib/pg-config";
 import {
   FINGERPRINT_SQL,
@@ -21,10 +21,30 @@ import type {
   PublishSnapshot,
 } from "./types";
 
+/** Minimal query client used by snapshot reads and the write executor. */
+export interface PublishQueryResult<T = Record<string, unknown>> {
+  rows: T[];
+  rowCount: number | null;
+}
+
+export interface PublishQueryClient {
+  query<T = Record<string, unknown>>(
+    text: string,
+    params?: readonly unknown[],
+  ): Promise<PublishQueryResult<T>>;
+}
+
+export function asPublishQueryResult<T>(result: {
+  rows: unknown[];
+  rowCount: number | null;
+}): PublishQueryResult<T> {
+  return result as PublishQueryResult<T>;
+}
+
 export const SNAPSHOT_BEGIN_SQL =
   "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY";
 
-const PAGES_SQL = `
+export const PAGES_SQL = `
 SELECT
   id,
   slug,
@@ -35,20 +55,20 @@ SELECT
   is_nav,
   nav_label,
   sort_order,
-  created_at,
-  updated_at
+  created_at::text AS created_at,
+  updated_at::text AS updated_at
 FROM pages
 ORDER BY slug
 `.trim();
 
-const SECTIONS_SQL = `
+export const SECTIONS_SQL = `
 SELECT
   id,
   slug,
   type,
   data,
-  created_at,
-  updated_at
+  created_at::text AS created_at,
+  updated_at::text AS updated_at
 FROM sections
 ORDER BY slug NULLS LAST, id
 `.trim();
@@ -74,8 +94,8 @@ interface PageRow {
   is_nav: boolean;
   nav_label: string | null;
   sort_order: number;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface SectionRow {
@@ -83,8 +103,8 @@ interface SectionRow {
   slug: string | null;
   type: string;
   data: unknown;
-  created_at: Date | string;
-  updated_at: Date | string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface PlacementRow {
@@ -93,11 +113,6 @@ interface PlacementRow {
   section_id: string;
   sort_order: number;
   display_hint: string | null;
-}
-
-function isoTimestamp(value: Date | string): string {
-  if (value instanceof Date) return value.toISOString();
-  return new Date(value).toISOString();
 }
 
 export function mapPageRow(row: PageRow): PublishPage {
@@ -111,8 +126,8 @@ export function mapPageRow(row: PageRow): PublishPage {
     isNav: row.is_nav,
     navLabel: row.nav_label,
     sortOrder: row.sort_order,
-    createdAt: isoTimestamp(row.created_at),
-    updatedAt: isoTimestamp(row.updated_at),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -122,8 +137,8 @@ export function mapSectionRow(row: SectionRow): PublishSection {
     slug: row.slug,
     type: row.type,
     data: row.data,
-    createdAt: isoTimestamp(row.created_at),
-    updatedAt: isoTimestamp(row.updated_at),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -137,22 +152,30 @@ export function mapPlacementRow(row: PlacementRow): PublishPlacement {
   };
 }
 
+/** Read pages, sections, placements, and the fingerprint on an open client. */
+export async function readPublishSnapshotFromClient(
+  client: PublishQueryClient,
+): Promise<PublishSnapshot> {
+  const pages = await client.query<PageRow>(PAGES_SQL);
+  const sections = await client.query<SectionRow>(SECTIONS_SQL);
+  const placements = await client.query<PlacementRow>(PLACEMENTS_SQL);
+  const fingerprint = await client.query<FingerprintRow>(FINGERPRINT_SQL);
+  return {
+    pages: pages.rows.map(mapPageRow),
+    sections: sections.rows.map(mapSectionRow),
+    placements: placements.rows.map(mapPlacementRow),
+    fingerprint: fingerprintFromRows(fingerprint.rows),
+  };
+}
+
 async function readSnapshotFromClient(
-  client: PoolClient,
+  client: PublishQueryClient,
 ): Promise<PublishSnapshot> {
   await client.query(SNAPSHOT_BEGIN_SQL);
   try {
-    const pages = await client.query<PageRow>(PAGES_SQL);
-    const sections = await client.query<SectionRow>(SECTIONS_SQL);
-    const placements = await client.query<PlacementRow>(PLACEMENTS_SQL);
-    const fingerprint = await client.query<FingerprintRow>(FINGERPRINT_SQL);
+    const snapshot = await readPublishSnapshotFromClient(client);
     await client.query("COMMIT");
-    return {
-      pages: pages.rows.map(mapPageRow),
-      sections: sections.rows.map(mapSectionRow),
-      placements: placements.rows.map(mapPlacementRow),
-      fingerprint: fingerprintFromRows(fingerprint.rows),
-    };
+    return snapshot;
   } catch (error: unknown) {
     try {
       await client.query("ROLLBACK");
@@ -168,11 +191,17 @@ export async function readPublishSnapshot(
   connectionString: string,
 ): Promise<PublishSnapshot> {
   const pool = new Pool(pgPoolConfig(connectionString));
-  const client = await pool.connect();
+  const pooled = await pool.connect();
+  const client: PublishQueryClient = {
+    query: async (text, params) => {
+      const result = await pooled.query(text, params ? [...params] : undefined);
+      return asPublishQueryResult(result);
+    },
+  };
   try {
     return await readSnapshotFromClient(client);
   } finally {
-    client.release();
+    pooled.release();
     await pool.end();
   }
 }

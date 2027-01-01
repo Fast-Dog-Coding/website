@@ -324,6 +324,49 @@ describe("computePublishPlan", () => {
     expect(plan.sectionDeletes.map((item) => item.section.slug)).not.toContain(
       "cta-default",
     );
+    expect(plan.notes.map((item) => item.message)).not.toContain(
+      "section writing-grid is not placed on a published page",
+    );
+    expect(plan.notes.map((item) => item.message)).not.toContain(
+      "section article-ai-that-doesnt-write is not placed on a published page",
+    );
+  });
+
+  it("does not note an unplaced Staging section that the plan deletes", () => {
+    const staging = snapshot({
+      pages: [homePage()],
+      sections: [homeHero(), writingGrid()],
+      placements: [
+        placement({
+          id: IDS.homeHeroPlace,
+          pageId: IDS.home,
+          sectionId: IDS.heroHome,
+        }),
+      ],
+    });
+    const production = snapshot({
+      pages: [homePage()],
+      sections: [homeHero(), writingGrid()],
+      placements: [
+        placement({
+          id: IDS.homeHeroPlace,
+          pageId: IDS.home,
+          sectionId: IDS.heroHome,
+        }),
+        placement({
+          id: IDS.writingGridPlace,
+          pageId: IDS.home,
+          sectionId: IDS.writingGrid,
+        }),
+      ],
+    });
+    const plan = computePublishPlan(staging, production);
+    expect(plan.sectionDeletes.map((item) => item.section.slug)).toEqual([
+      "writing-grid",
+    ]);
+    expect(plan.notes.map((item) => item.message)).not.toContain(
+      "section writing-grid is not placed on a published page",
+    );
   });
 
   it("updates a published gallery child when its row differs", () => {

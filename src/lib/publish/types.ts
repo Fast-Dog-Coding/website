@@ -1,8 +1,8 @@
 /**
- * Shared types for the read-only Publish planner.
+ * Shared types for the Publish planner.
  *
  * Staging is the source of truth. Production is a projection of published
- * content. T3.2 executes {@link PublishPlan} as written.
+ * content. The write path executes {@link PublishPlan} as written.
  */
 
 export type PageStatus = "draft" | "published" | "archived";
@@ -87,7 +87,7 @@ export interface PublishNote {
 }
 
 /**
- * Ordered write plan. T3.2 applies groups in this field order:
+ * Ordered write plan. The executor applies groups in this field order:
  * section creates and updates, page creates and updates (parents first),
  * placement adds, updates and removals, page deletes (children first),
  * then section deletes.

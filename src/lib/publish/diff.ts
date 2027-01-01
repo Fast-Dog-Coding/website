@@ -369,15 +369,6 @@ export function computePublishPlan(
     }
   }
 
-  const publishedSectionIds = sectionsPlacedOnPublishedPages(staging);
-  for (const section of staging.sections) {
-    if (publishedSectionIds.has(section.id)) continue;
-    note(
-      plan,
-      `section ${sectionLabel(section)} is not placed on a published page`,
-    );
-  }
-
   const sectionCreates: SectionPlanItem[] = [];
   const sectionUpdates: SectionPlanItem[] = [];
   const seenSectionWrites = new Set<string>();
@@ -549,6 +540,19 @@ export function computePublishPlan(
   plan.placementRemovals = sortPlacements(placementRemovals);
   plan.pageDeletes = orderChildrenFirst(pageDeletes).map((page) => ({ page }));
   plan.sectionDeletes = sortBySectionLabel(sectionDeletes);
+
+  const publishedSectionIds = sectionsPlacedOnPublishedPages(staging);
+  const deletedSectionIds = new Set(
+    plan.sectionDeletes.map((item) => item.section.id),
+  );
+  for (const section of staging.sections) {
+    if (publishedSectionIds.has(section.id)) continue;
+    if (deletedSectionIds.has(section.id)) continue;
+    note(
+      plan,
+      `section ${sectionLabel(section)} is not placed on a published page`,
+    );
+  }
 
   return plan;
 }
