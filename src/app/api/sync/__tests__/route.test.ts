@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 const mockGetResume = vi.fn();
 const mockSyncResume = vi.fn();
+const mockGetSyncPrismaClient = vi.fn();
 const mockRevalidatePath = vi.fn();
 
 vi.mock("@fastdogcoding/resume-master", () => ({
@@ -11,6 +12,10 @@ vi.mock("@fastdogcoding/resume-master", () => ({
 
 vi.mock("@/lib/sync-resume", () => ({
   syncResume: (...args: unknown[]) => mockSyncResume(...args),
+}));
+
+vi.mock("@/lib/sync-prisma", () => ({
+  getSyncPrismaClient: (...args: unknown[]) => mockGetSyncPrismaClient(...args),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -40,10 +45,16 @@ describe("POST /api/sync", () => {
   beforeEach(() => {
     mockGetResume.mockReset();
     mockSyncResume.mockReset();
+    mockGetSyncPrismaClient.mockReset();
     mockRevalidatePath.mockReset();
     process.env.REVALIDATION_SECRET = "test-secret";
     process.env.RESUME_API_KEY = "resume-key";
+    process.env.SYNC_DATABASE_URL =
+      "postgresql://localhost:5432/fdc_website_staging";
+    process.env.DATABASE_URL = "postgresql://localhost:5432/fdc_website";
     delete process.env.RESUME_API_KEY_PORTFOLIO;
+    delete process.env.VERCEL_ENV;
+    mockGetSyncPrismaClient.mockReturnValue({ tag: "sync-prisma" });
     mockGetResume.mockResolvedValue({ projects: [], references: [] });
     mockSyncResume.mockResolvedValue({
       exhibits: ["exhibit-portfolio-website"],
@@ -81,6 +92,17 @@ describe("POST /api/sync", () => {
     });
   });
 
+  it("reports that resume sync is not configured without SYNC_DATABASE_URL", async () => {
+    delete process.env.SYNC_DATABASE_URL;
+    const response = await callSync("Bearer test-secret");
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({
+      error: "Resume sync is not configured",
+    });
+    expect(mockGetResume).not.toHaveBeenCalled();
+    expect(mockGetSyncPrismaClient).not.toHaveBeenCalled();
+  });
+
   it("falls back to RESUME_API_KEY_PORTFOLIO", async () => {
     delete process.env.RESUME_API_KEY;
     process.env.RESUME_API_KEY_PORTFOLIO = "portfolio-fallback-key";
@@ -90,28 +112,56 @@ describe("POST /api/sync", () => {
     expect(mockGetResume).toHaveBeenCalledWith("portfolio-fallback-key");
   });
 
-  it("syncs the projection and revalidates the layout", async () => {
+  it("syncs Staging through SYNC_DATABASE_URL and does not revalidate", async () => {
     const response = await callSync("Bearer test-secret");
     expect(response.status).toBe(200);
     const body = await response.json();
 
     expect(mockGetResume).toHaveBeenCalledWith("resume-key");
+    expect(mockGetSyncPrismaClient).toHaveBeenCalledOnce();
     expect(mockSyncResume).toHaveBeenCalledWith(
-      { tag: "prisma-singleton" },
+      { tag: "sync-prisma" },
       { projects: [], references: [] },
       { dryRun: false },
     );
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/", "layout");
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/sitemap.xml");
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
     expect(body).toMatchObject({
       synced: true,
       dryRun: false,
       exhibits: ["exhibit-portfolio-website"],
       testimonials: ["testimonial-andrew"],
       retired: [],
-      revalidated: true,
+      revalidated: false,
+      target: "staging",
     });
     expect(body.timestamp).toEqual(expect.any(String));
+  });
+
+  it("refuses production when SYNC_DATABASE_URL matches DATABASE_URL", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.SYNC_DATABASE_URL =
+      "postgresql://sync:secret@db.example:5432/fdc_production";
+    process.env.DATABASE_URL =
+      "postgresql://app:other@db.example:6543/fdc_production";
+
+    const response = await callSync("Bearer test-secret");
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({
+      error: "Resume sync is not configured",
+    });
+    expect(mockGetResume).not.toHaveBeenCalled();
+    expect(mockGetSyncPrismaClient).not.toHaveBeenCalled();
+  });
+
+  it("allows production when SYNC_DATABASE_URL targets a different database", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.SYNC_DATABASE_URL =
+      "postgresql://localhost:5432/fdc_website_staging";
+    process.env.DATABASE_URL = "postgresql://localhost:5432/fdc_website";
+
+    const response = await callSync("Bearer test-secret");
+    expect(response.status).toBe(200);
+    expect(mockSyncResume).toHaveBeenCalled();
   });
 
   it("dry run reports retirements without writing or revalidating", async () => {
@@ -140,7 +190,7 @@ describe("POST /api/sync", () => {
 
     expect(response.status).toBe(200);
     expect(mockSyncResume).toHaveBeenCalledWith(
-      { tag: "prisma-singleton" },
+      { tag: "sync-prisma" },
       { projects: [], references: [] },
       { dryRun: true },
     );
@@ -149,20 +199,27 @@ describe("POST /api/sync", () => {
       synced: false,
       dryRun: true,
       revalidated: false,
+      target: "staging",
       exhibits: ["exhibit-homesalesone"],
       retired: [{ slug: "phoenix", path: "/gallery/phoenix" }],
     });
   });
 
-  it("does not revalidate or echo the API key when the sync fails", async () => {
+  it("does not revalidate or echo secrets when the sync fails", async () => {
+    const syncUrl =
+      "postgresql://sync:sync-secret@localhost:5432/fdc_website_staging";
+    process.env.SYNC_DATABASE_URL = syncUrl;
     mockGetResume.mockRejectedValue(
-      new Error("resume-master request failed and resume-key was not included"),
+      new Error(
+        `resume-master request failed and resume-key was not included; url=${syncUrl}`,
+      ),
     );
     const response = await callSync("Bearer test-secret");
     expect(response.status).toBe(500);
     const body = await response.json();
     expect(body.error).toBe("Resume sync failed");
     expect(body.details).not.toContain("resume-key");
+    expect(body.details).not.toContain(syncUrl);
     expect(body.details).toContain("[redacted]");
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });

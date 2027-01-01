@@ -3,8 +3,9 @@
  *
  * Authorization matches POST /api/revalidate (Bearer REVALIDATION_SECRET).
  * Fetches the portfolio projection from resume-master, upserts exhibits and
- * testimonials in Neon, unpublishes catalog gallery pages that left the
- * projection, then purges the ISR cache.
+ * testimonials in Staging Neon, and unpublishes catalog gallery pages that
+ * left the projection. Publish revalidates after it copies Staging to
+ * Production; this route does not revalidate.
  *
  *   POST /api/sync
  *   Authorization: Bearer <REVALIDATION_SECRET>
@@ -13,14 +14,14 @@
  *   Authorization: Bearer <REVALIDATION_SECRET>
  *
  * dryRun=true (or dryRun=1) reports exhibits, testimonials, and gallery
- * pages that would be unpublished, and does not write or revalidate.
+ * pages that would be unpublished, and does not write.
  */
 
-import { revalidatePath } from "next/cache";
 import { NextRequest } from "next/server";
 import { getResume } from "@fastdogcoding/resume-master";
 import { authorizeRevalidation } from "@/lib/revalidation-auth";
-import { prisma } from "@/lib/prisma";
+import { sameSyncHostAndDatabase } from "@/lib/sync-database-url";
+import { getSyncPrismaClient } from "@/lib/sync-prisma";
 import { syncResume } from "@/lib/sync-resume";
 
 function resumeApiKey(): string | undefined {
@@ -28,6 +29,13 @@ function resumeApiKey(): string | undefined {
     process.env.RESUME_API_KEY || process.env.RESUME_API_KEY_PORTFOLIO;
   if (typeof key !== "string") return undefined;
   const trimmed = key.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
+function syncDatabaseUrl(): string | undefined {
+  const value = process.env.SYNC_DATABASE_URL;
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
   return trimmed === "" ? undefined : trimmed;
 }
 
@@ -59,21 +67,43 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const syncUrl = syncDatabaseUrl();
+  if (!syncUrl) {
+    console.error("SYNC_DATABASE_URL is not configured");
+    return Response.json(
+      { error: "Resume sync is not configured" },
+      { status: 500 },
+    );
+  }
+
+  if (
+    process.env.VERCEL_ENV === "production" &&
+    typeof process.env.DATABASE_URL === "string" &&
+    process.env.DATABASE_URL.trim() !== "" &&
+    sameSyncHostAndDatabase(syncUrl, process.env.DATABASE_URL.trim())
+  ) {
+    console.error(
+      "Resume sync refused: SYNC_DATABASE_URL matches the Production database (host and database name); resume sync must not write the Production database",
+    );
+    return Response.json(
+      { error: "Resume sync is not configured" },
+      { status: 500 },
+    );
+  }
+
   try {
     const projection = await getResume(apiKey);
     const dryRun = readDryRun(request);
+    const prisma = getSyncPrismaClient();
     const result = await syncResume(prisma, projection, { dryRun });
-    if (!dryRun) {
-      revalidatePath("/", "layout");
-      revalidatePath("/sitemap.xml");
-    }
     return Response.json({
       synced: !dryRun,
       dryRun,
       exhibits: result.exhibits,
       testimonials: result.testimonials,
       retired: result.retired,
-      revalidated: !dryRun,
+      revalidated: false,
+      target: "staging",
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -87,6 +117,7 @@ export async function POST(request: NextRequest) {
           process.env.REVALIDATION_SECRET,
           process.env.DATABASE_URL,
           process.env.DATABASE_URL_UNPOOLED,
+          process.env.SYNC_DATABASE_URL,
         ]),
       },
       { status: 500 },
