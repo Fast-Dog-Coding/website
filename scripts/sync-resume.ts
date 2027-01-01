@@ -1,5 +1,5 @@
 /**
- * Pull the portfolio projection from resume-master and upsert Neon in place.
+ * Pull the portfolio projection from resume-master and upsert Staging in place.
  *
  *   npm run sync:db
  *   npm run sync:db -- --no-revalidate
@@ -7,10 +7,11 @@
  *
  * Catalog gallery pages whose project is absent from the projection are
  * unpublished (the row is kept). --dry-run prints the upsert and unpublish
- * sets and writes nothing, including no ISR revalidation.
+ * sets and writes nothing.
  *
- * Revalidation runs afterward when REVALIDATION_SECRET is set, unless
- * --no-revalidate or --dry-run is passed.
+ * Writes use SYNC_DATABASE_URL, else DATABASE_URL_UNPOOLED, else DATABASE_URL.
+ * This command does not revalidate; --no-revalidate is accepted as a no-op.
+ * After a real sync, publish Staging to Production with npm run publish:content.
  */
 
 import "dotenv/config";
@@ -19,8 +20,11 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { getResume } from "@fastdogcoding/resume-master";
 import { pgPoolConfig } from "../src/lib/pg-config";
+import {
+  formatSyncDatabaseTargetLine,
+  resolveSyncDatabaseUrl,
+} from "../src/lib/sync-database-url";
 import { syncResume } from "../src/lib/sync-resume";
-import { revalidateSite } from "../src/lib/revalidate-site";
 
 function readApiKey(): string {
   const apiKey =
@@ -35,13 +39,20 @@ function readApiKey(): string {
 
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
-  const skipRevalidate = dryRun || process.argv.includes("--no-revalidate");
+  // --no-revalidate remains accepted for older scripts; sync never revalidates.
   const apiKey = readApiKey();
-  const connectionString =
-    process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+  const connectionString = resolveSyncDatabaseUrl();
   if (!connectionString) {
-    throw new Error("DATABASE_URL_UNPOOLED or DATABASE_URL must be set.");
+    throw new Error(
+      "SYNC_DATABASE_URL, DATABASE_URL_UNPOOLED, or DATABASE_URL must be set.",
+    );
   }
+
+  const targetLine = formatSyncDatabaseTargetLine(connectionString);
+  if (!targetLine) {
+    throw new Error("Sync database URL is not a parseable database URL.");
+  }
+  console.log(`Sync target: ${targetLine}`);
 
   const projection = await getResume(apiKey);
   const pool = new Pool(pgPoolConfig(connectionString));
@@ -66,27 +77,13 @@ async function main() {
     );
     if (dryRun) {
       console.log("Dry run: no rows written.");
+      return;
     }
+    console.log("Run npm run publish:content to publish to Production.");
   } finally {
     await prisma.$disconnect();
     await pool.end();
   }
-
-  if (skipRevalidate) {
-    console.log(
-      dryRun
-        ? "Skipping ISR revalidation (--dry-run)."
-        : "Skipping ISR revalidation (--no-revalidate).",
-    );
-    return;
-  }
-  if (!process.env.REVALIDATION_SECRET) {
-    console.log("REVALIDATION_SECRET is unset; skipping ISR revalidation.");
-    return;
-  }
-
-  await revalidateSite();
-  console.log("ISR cache revalidated.");
 }
 
 main().catch((error: unknown) => {
