@@ -26,6 +26,21 @@ export function resolveSyncDatabaseUrl(
   return undefined;
 }
 
+/**
+ * Neon pooled endpoints differ from direct ones by a `-pooler` suffix on the
+ * first DNS label. Strip that before comparing hosts.
+ */
+export function normalizeSyncHost(host: string): string {
+  const lower = host.toLowerCase();
+  const dot = lower.indexOf(".");
+  const first = dot === -1 ? lower : lower.slice(0, dot);
+  const rest = dot === -1 ? "" : lower.slice(dot);
+  const normalizedFirst = first.endsWith("-pooler")
+    ? first.slice(0, -"-pooler".length)
+    : first;
+  return `${normalizedFirst}${rest}`;
+}
+
 /** True when both URLs share the same host and database name. */
 export function sameSyncHostAndDatabase(
   leftUrl: string,
@@ -34,7 +49,33 @@ export function sameSyncHostAndDatabase(
   const left = parseDatabaseTarget(leftUrl);
   const right = parseDatabaseTarget(rightUrl);
   if (!left || !right) return false;
-  return left.host === right.host && left.database === right.database;
+  return (
+    normalizeSyncHost(left.host) === normalizeSyncHost(right.host) &&
+    left.database === right.database
+  );
+}
+
+/** Production deployment URLs that resume sync must not target. */
+export const PRODUCTION_SYNC_REFUSAL_ENV_VARS = [
+  "DATABASE_URL",
+  "DATABASE_URL_UNPOOLED",
+  "POSTGRES_URL_NON_POOLING",
+] as const;
+
+/**
+ * True when syncUrl matches any set Production database URL by host and
+ * database name (after Neon pooler normalisation).
+ */
+export function syncUrlMatchesProductionDatabase(
+  syncUrl: string,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  for (const name of PRODUCTION_SYNC_REFUSAL_ENV_VARS) {
+    const value = env[name];
+    if (typeof value !== "string" || value.trim() === "") continue;
+    if (sameSyncHostAndDatabase(syncUrl, value.trim())) return true;
+  }
+  return false;
 }
 
 /**

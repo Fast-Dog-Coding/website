@@ -52,6 +52,8 @@ describe("POST /api/sync", () => {
     process.env.SYNC_DATABASE_URL =
       "postgresql://localhost:5432/fdc_website_staging";
     process.env.DATABASE_URL = "postgresql://localhost:5432/fdc_website";
+    delete process.env.DATABASE_URL_UNPOOLED;
+    delete process.env.POSTGRES_URL_NON_POOLING;
     delete process.env.RESUME_API_KEY_PORTFOLIO;
     delete process.env.VERCEL_ENV;
     mockGetSyncPrismaClient.mockReturnValue({ tag: "sync-prisma" });
@@ -137,12 +139,14 @@ describe("POST /api/sync", () => {
     expect(body.timestamp).toEqual(expect.any(String));
   });
 
-  it("refuses production when SYNC_DATABASE_URL matches DATABASE_URL", async () => {
+  it("refuses production when SYNC_DATABASE_URL matches DATABASE_URL via Neon pooler host", async () => {
     process.env.VERCEL_ENV = "production";
     process.env.SYNC_DATABASE_URL =
-      "postgresql://sync:secret@db.example:5432/fdc_production";
+      "postgresql://sync:secret@ep-abc.c-8.us-east-1.aws.neon.tech/fdc_production";
     process.env.DATABASE_URL =
-      "postgresql://app:other@db.example:6543/fdc_production";
+      "postgresql://app:other@ep-abc-pooler.c-8.us-east-1.aws.neon.tech/fdc_production";
+    delete process.env.DATABASE_URL_UNPOOLED;
+    delete process.env.POSTGRES_URL_NON_POOLING;
 
     const response = await callSync("Bearer test-secret");
     expect(response.status).toBe(500);
@@ -153,11 +157,45 @@ describe("POST /api/sync", () => {
     expect(mockGetSyncPrismaClient).not.toHaveBeenCalled();
   });
 
+  it("refuses production when SYNC_DATABASE_URL matches DATABASE_URL_UNPOOLED", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.SYNC_DATABASE_URL =
+      "postgresql://sync:secret@ep-abc.c-8.us-east-1.aws.neon.tech/fdc_production";
+    process.env.DATABASE_URL =
+      "postgresql://app:other@ep-other-pooler.c-8.us-east-1.aws.neon.tech/fdc_other";
+    process.env.DATABASE_URL_UNPOOLED =
+      "postgresql://app:other@ep-abc.c-8.us-east-1.aws.neon.tech/fdc_production";
+    delete process.env.POSTGRES_URL_NON_POOLING;
+
+    const response = await callSync("Bearer test-secret");
+    expect(response.status).toBe(500);
+    expect(mockGetResume).not.toHaveBeenCalled();
+  });
+
+  it("refuses production when SYNC_DATABASE_URL matches POSTGRES_URL_NON_POOLING", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.SYNC_DATABASE_URL =
+      "postgresql://sync:secret@ep-abc.c-8.us-east-1.aws.neon.tech/fdc_production";
+    process.env.DATABASE_URL =
+      "postgresql://app:other@ep-other-pooler.c-8.us-east-1.aws.neon.tech/fdc_other";
+    delete process.env.DATABASE_URL_UNPOOLED;
+    process.env.POSTGRES_URL_NON_POOLING =
+      "postgresql://app:other@ep-abc.c-8.us-east-1.aws.neon.tech/fdc_production";
+
+    const response = await callSync("Bearer test-secret");
+    expect(response.status).toBe(500);
+    expect(mockGetResume).not.toHaveBeenCalled();
+  });
+
   it("allows production when SYNC_DATABASE_URL targets a different database", async () => {
     process.env.VERCEL_ENV = "production";
     process.env.SYNC_DATABASE_URL =
       "postgresql://localhost:5432/fdc_website_staging";
     process.env.DATABASE_URL = "postgresql://localhost:5432/fdc_website";
+    process.env.DATABASE_URL_UNPOOLED =
+      "postgresql://localhost:5432/fdc_website";
+    process.env.POSTGRES_URL_NON_POOLING =
+      "postgresql://localhost:5432/fdc_website";
 
     const response = await callSync("Bearer test-secret");
     expect(response.status).toBe(200);

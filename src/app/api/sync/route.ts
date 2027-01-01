@@ -20,7 +20,7 @@
 import { NextRequest } from "next/server";
 import { getResume } from "@fastdogcoding/resume-master";
 import { authorizeRevalidation } from "@/lib/revalidation-auth";
-import { sameSyncHostAndDatabase } from "@/lib/sync-database-url";
+import { syncUrlMatchesProductionDatabase } from "@/lib/sync-database-url";
 import { getSyncPrismaClient } from "@/lib/sync-prisma";
 import { syncResume } from "@/lib/sync-resume";
 
@@ -78,12 +78,10 @@ export async function POST(request: NextRequest) {
 
   if (
     process.env.VERCEL_ENV === "production" &&
-    typeof process.env.DATABASE_URL === "string" &&
-    process.env.DATABASE_URL.trim() !== "" &&
-    sameSyncHostAndDatabase(syncUrl, process.env.DATABASE_URL.trim())
+    syncUrlMatchesProductionDatabase(syncUrl)
   ) {
     console.error(
-      "Resume sync refused: SYNC_DATABASE_URL matches the Production database (host and database name); resume sync must not write the Production database",
+      "Resume sync refused: SYNC_DATABASE_URL matches a Production database URL (host and database name); resume sync must not write the Production database",
     );
     return Response.json(
       { error: "Resume sync is not configured" },
