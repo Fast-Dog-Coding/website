@@ -1,0 +1,62 @@
+name: Publish content
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: Apply changes to Production (unchecked = dry run)
+        type: boolean
+        default: false
+
+concurrency:
+  group: publish-content
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      REVALIDATION_SECRET: ${{ secrets.REVALIDATION_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Publish content
+        env:
+          WRITE: ${{ inputs.write }}
+        run: |
+          set -o pipefail
+          write_args=()
+          if [ "$WRITE" = "true" ]; then
+            write_args+=(--write)
+            summary_heading="Write"
+          else
+            summary_heading="Dry run"
+          fi
+
+          npm run publish:content -- "${write_args[@]}" 2>&1 | tee publish-output.txt
+          exit_code=$?
+
+          {
+            echo "## ${summary_heading}"
+            echo
+            echo '```'
+            cat publish-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$exit_code"
