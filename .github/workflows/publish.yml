@@ -48,11 +48,23 @@ jobs:
             summary_heading="Dry run"
           fi
 
+          set +e
           npm run publish:content -- "${write_args[@]}" 2>&1 | tee publish-output.txt
-          exit_code=$?
+          exit_code=${PIPESTATUS[0]}
+          set -e
+
+          case "$exit_code" in
+            0) exit_label="ok" ;;
+            1) exit_label="error" ;;
+            2) exit_label="refusals" ;;
+            3) exit_label="committed but revalidation failed" ;;
+            *) exit_label="unknown" ;;
+          esac
 
           {
             echo "## ${summary_heading}"
+            echo
+            echo "Exit code: ${exit_code} (${exit_label})"
             echo
             echo '```'
             cat publish-output.txt
