@@ -161,6 +161,18 @@ Set `STAGING_DATABASE_URL` and `PRODUCTION_DATABASE_URL`. The command does not f
 
 Back up Production before the first write.
 
+### Running from GitHub
+
+You can also publish from Actions without a local Mac. Open Actions, choose “Publish content”, then Run workflow on `main`. Leave `write` unchecked for a dry run; check it to apply. The job summary shows the plan.
+
+Configure these secrets in the `production` GitHub Environment:
+
+- `STAGING_DATABASE_URL`
+- `PRODUCTION_DATABASE_URL`
+- `REVALIDATION_SECRET`
+
+Back up Production before the first write.
+
 Exit codes:
 
 | Code | Meaning                                                                   |
