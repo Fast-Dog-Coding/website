@@ -130,6 +130,17 @@ npm run import:article -- ./shipping-sdui.md --target production --write --yes-p
 
 After a write, cached pages may need `npm run revalidate`. The importer does not revalidate.
 
+## Resume sync
+
+Resume sync pulls the portfolio projection from Resume Master and writes **Staging only**. Publish is what moves that content to Production.
+
+```bash
+npm run sync:db
+npm run sync:db -- --dry-run
+```
+
+`POST /api/sync` uses `SYNC_DATABASE_URL` with no fallback. The CLI prefers `SYNC_DATABASE_URL`, then `DATABASE_URL_UNPOOLED`, then `DATABASE_URL`. Sync does not revalidate; after a real sync, run `npm run publish:content` to publish to Production.
+
 ## Publish
 
 Publish copies published content from Staging to Production. Staging is the source of truth for the whole site, including gallery pages, exhibits, and testimonials. Dry run is the default: the command reads both databases, checks that the schemas match, and prints the plan. It writes nothing.

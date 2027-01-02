@@ -1,6 +1,6 @@
 /**
  * Ask the deployed site to purge its static cache.
- * Standalone via `npm run revalidate`, and after `npm run sync:db`.
+ * Standalone via `npm run revalidate`, and after Publish writes Production.
  */
 
 import { DEFAULT_SITE_URL, stripTrailingSlashes } from "@/lib/site-url";
